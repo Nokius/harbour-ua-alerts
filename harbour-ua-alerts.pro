@@ -1,10 +1,18 @@
-import harbour-ua-alerts
+# harbour-ua-alerts.pro
+#
+# Copyright (C) 2024 Nokius
+#
+
+TEMPLATE = app
+CONFIG += qt warn_on
+CONFIG += sailfishapp
 
 TARGET = harbour-ua-alerts
 
-CONFIG += qt warn_on
-CONFIG += sailfishapp_qml
+# Input
+SOURCES += src/harbour-ua-alerts.cpp
 
+# Install rules
 sailfishapp_icons.files = $$OUT_PWD/app/icons/86x86/harbour-ua-alerts.png
 sailfishapp_icons.path = /usr/share/icons/hicolor/86x86/apps
 INSTALLS += sailfishapp_icons
@@ -21,21 +29,8 @@ sailfishapp_desktop.files = harbour-ua-alerts.desktop
 sailfishapp_desktop.path = /usr/share/applications
 INSTALLS += sailfishapp_desktop
 
-# QML files
 qml.files = qml \
-    sounds \
-    resources
+    resources \
+    sounds/*.wav
 qml.path = /usr/share/$$TARGET
-
-# Translations
-lupdate_options = -no-ui-lines -no-locations
-lupdate_only {
-    TRANSLATIONS += resources/translations/harbour-ua-alerts.ts \
-                    resources/translations/harbour-ua-alerts-uk.ts \
-                    resources/translations/harbour-ua-alerts-en.ts
-}
-
-# SailfishApp
-sailfishapp.path = /usr/bin
-sailfishapp.files = launcher
-INSTALLS += sailfishapp
+INSTALLS += qml
