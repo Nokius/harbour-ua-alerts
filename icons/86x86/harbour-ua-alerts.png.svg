@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="86" height="86" viewBox="0 0 86 86" xmlns="http://www.w3.org/2000/svg">
+  <!-- Placeholder icon for harbour-ua-alerts -->
+  <!-- Replace with proper PNG export of harbour-ua-alerts.svg -->
+  <rect width="86" height="86" fill="#0057B8"/>
+  <circle cx="43" cy="43" r="28" fill="#FFD700" opacity="0.8"/>
+  <text x="43" y="51" text-anchor="middle" 
+        fill="#0057B8" font-size="21" font-family="Arial" font-weight="bold">UA</text>
+  <text x="43" y="72" text-anchor="middle" 
+        fill="#FFFFFF" font-size="7" font-family="Arial">PLACEHOLDER</text>
+</svg>

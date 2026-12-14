@@ -1,0 +1,89 @@
+Name: harbour-ua-alerts
+Summary: Real-time air raid alerts for Ukraine
+Description: >
+  harbour-ua-alerts is a SailfishOS application that provides real-time
+  air raid, missile, and drone alerts for Ukraine using the alerts.in.ua API.
+  
+  Features:
+  - Real-time monitoring of active alerts across all Ukrainian oblasts
+  - Interactive map with color-coded regions (Red/Yellow/Green)
+  - Distinct alert sounds for different threat types
+  - System notifications for new alerts
+  - Select single or multiple regions to monitor
+  - Dynamic Cover UI showing current alert status
+  - Secure API token storage with obfuscation
+  - Background monitoring capability
+  - Comprehensive safety disclaimers
+  
+  Important: This is a supplementary tool and should NOT be considered
+  a primary or official alert system. Always follow official Ukrainian
+  government alerts and local authorities.
+Version: 0.1.0
+Release: 1
+Group: Qt/Qt
+URL: https://github.com/Nokius/harbour-ua-alerts
+License: MIT
+Sources:
+  - .
+Configure: true
+Builder: qmake
+
+# Build requirements
+BuildRequires:
+  - sailfish-silica-devel
+  - qt5-qtdeclarative-devel
+  - qt5-qtdeclarative-imports
+  - qt5-qtmultimedia-devel
+  - nemo-configuration-devel
+  - nemo-notifications-devel
+  - python3
+
+# Runtime requirements
+Requires:
+  - sailfish-silica
+  - qt5-qtdeclarative
+  - qt5-qtmultimedia
+  - nemo-configuration
+  - nemo-notifications
+  - python3
+
+# Installation paths
+%install
+mkdir -p %{buildroot}/usr/bin
+mkdir -p %{buildroot}/usr/share/harbour-ua-alerts
+mkdir -p %{buildroot}/usr/share/applications
+mkdir -p %{buildroot}/usr/share/icons/hicolor/86x86/apps
+mkdir -p %{buildroot}/usr/share/icons/hicolor/128x128/apps
+mkdir -p %{buildroot}/usr/share/icons/hicolor/172x172/apps
+
+# Install launcher
+install -m 755 launcher %{buildroot}/usr/bin/harbour-ua-alerts
+
+# Install QML files
+cp -r qml/* %{buildroot}/usr/share/harbour-ua-alerts/
+
+# Install sounds
+cp -r sounds/*.wav %{buildroot}/usr/share/harbour-ua-alerts/ 2>/dev/null || true
+
+# Install resources
+cp -r resources %{buildroot}/usr/share/harbour-ua-alerts/
+
+# Install desktop file
+install -m 644 harbour-ua-alerts.desktop %{buildroot}/usr/share/applications/
+
+# Install icons (if PNG files exist)
+if [ -f icons/86x86/harbour-ua-alerts.png ]; then
+  install -m 644 icons/86x86/harbour-ua-alerts.png %{buildroot}/usr/share/icons/hicolor/86x86/apps/
+fi
+
+if [ -f icons/128x128/harbour-ua-alerts.png ]; then
+  install -m 644 icons/128x128/harbour-ua-alerts.png %{buildroot}/usr/share/icons/hicolor/128x128/apps/
+fi
+
+if [ -f icons/172x172/harbour-ua-alerts.png ]; then
+  install -m 644 icons/172x172/harbour-ua-alerts.png %{buildroot}/usr/share/icons/hicolor/172x172/apps/
+fi
+
+# Install Python API client
+mkdir -p %{buildroot}/usr/share/harbour-ua-alerts/api
+cp -r src/api/* %{buildroot}/usr/share/harbour-ua-alerts/api/

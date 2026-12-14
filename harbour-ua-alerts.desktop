@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=no-invoker
+Name=UA-Alert
+Name[uk]=UA-Alert
+Name[ru]=UA-Alert
+Exec=harbour-ua-alerts
+Icon=harbour-ua-alerts
+X-Nemo-Orientation=Portrait
+# TRANSLATOR #
+Keywords=air raid;alerts;ukraine;warning;

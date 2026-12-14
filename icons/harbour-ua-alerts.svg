@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="172" height="172" viewBox="0 0 172 172" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <circle cx="86" cy="86" r="80" fill="#0057B8"/>
+  
+  <!-- Warning triangle background -->
+  <circle cx="86" cy="86" r="70" fill="#FFD700" opacity="0.2"/>
+  
+  <!-- Alert bell/siren shape -->
+  <g transform="translate(86, 70)">
+    <!-- Bell body -->
+    <path d="M -25,-15 L -25,25 Q -25,35 -15,40 L -15,45 Q -15,50 -10,50 L 10,50 Q 15,50 15,45 L 15,40 Q 25,35 25,25 L 25,-15 Q 25,-25 15,-25 L -15,-25 Q -25,-25 -25,-15" 
+          fill="#FFD700" stroke="#0057B8" stroke-width="2"/>
+    
+    <!-- Bell clapper -->
+    <circle cx="0" cy="15" r="5" fill="#0057B8"/>
+    
+    <!-- Sound waves (alert indicator) -->
+    <path d="M -35,-5 Q -45,5 -35,15" stroke="#FFD700" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M -40,-10 Q -55,5 -40,20" stroke="#FFD700" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7"/>
+    <path d="M 35,-5 Q 45,5 35,15" stroke="#FFD700" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M 40,-10 Q 55,5 40,20" stroke="#FFD700" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7"/>
+  </g>
+  
+  <!-- Ukraine flag stripe at bottom -->
+  <rect x="20" y="145" width="132" height="15" fill="#FFD700" rx="2"/>
+</svg>

@@ -1,0 +1,30 @@
+* Sat Dec 14 2024 Nokius <nokius@users.noreply.github.com> - 0.1.0
+- Initial release for Harbour
+- Real-time air raid alerts for Ukraine using alerts.in.ua API
+- Features:
+  * Interactive map of Ukraine with color-coded oblasts
+  * System notifications for new alerts
+  * Distinct alert sounds (Freesound.org CC0)
+  * Secure API token storage with obfuscation
+  * Region selection (all 31 Ukrainian oblasts)
+  * Dynamic Cover UI
+  * Comprehensive safety disclaimers
+- Technologies:
+  * QML/JavaScript frontend
+  * Python API client
+  * Nemo Configuration (DConf) for settings
+  * Nemo Notifications for system alerts
+  * QtMultimedia for sound playback
+- Security:
+  * Token obfuscation (XOR + Base64)
+  * HTTPS-only API calls
+  * No logging of sensitive data
+  * User-level permissions only
+- Attribution:
+  * API: alerts.in.ua
+  * Sounds: Freesound.org #263621 (deleted_user_2906614, CC0)
+  * Map: Wikimedia Commons
+- License: MIT
+- Harbour compliant: Yes
+- Supported devices: All SailfishOS devices
+- Minimum SailfishOS version: 4.0

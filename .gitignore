@@ -1,0 +1,84 @@
+# SailfishOS build artifacts
+*.rpm
+*.tar.gz
+build/
+dist/
+obs/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+*.egg-info/
+.eggs/
+
+# Qt/QML
+*.qmlc
+*.jsc
+*.cache
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.cproject
+.buildpath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Settings (do not commit actual settings)
+settings.conf
+*.local
+*.ini
+
+# API keys and tokens
+*.key
+*.token
+api_key.txt
+token.txt
+config.local
+
+# Logs
+*.log
+logs/
+
+# Test artifacts
+.coverage
+htmlcov/
+.pytest_cache/
+nosetests.xml
+coverage.xml
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+
+# Documentation build
+docs/_build/
+
+# Translation files (compiled)
+*.qm
+
+# Sound files (keep originals, not processed)
+sounds/processed/
+
+# Map data (large files)
+resources/map_data/*.mbtiles
+resources/map_data/*.pbf
+
+# Local development
+local_settings.py
+dev_settings.py
