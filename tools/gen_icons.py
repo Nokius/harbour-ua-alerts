@@ -7,7 +7,9 @@ are scanline-rasterised (4x supersampled) and written out as PNG with a small
 built-in encoder.
 
 Icon design: the country silhouette in the Ukrainian flag colours on a dark
-rounded square.
+navy square that fills the whole tile (full-bleed). SailfishOS launcher icons
+are full-bleed squares — the launcher (lipstick) applies the rounded-corner
+mask itself, so we must NOT bake transparent rounded corners into the PNG.
 
 Usage: tools/gen_icons.py [--size 86 108 128 172]
 """
@@ -28,8 +30,7 @@ BG = (14, 26, 43)          # dark navy
 BLUE = (0, 87, 184)        # flag blue
 YELLOW = (255, 215, 0)     # flag yellow
 SS = 4                     # supersampling factor
-MARGIN = 0.04              # padding around the silhouette
-CORNER = 0.20              # corner radius, fraction of the icon size
+MARGIN = 0.05              # padding around the silhouette (inside the tile)
 
 
 # ----------------------------------------------------------------- polygons
@@ -84,33 +85,6 @@ def fill_ring(buf, w, h, ring, ox, oy, sc):
                     row[x] = 1.0
 
 
-def rounded_rect_coverage(w, h, radius):
-    """Coverage buffer for a rounded square filling the whole image."""
-    buf = [[0.0] * w for _ in range(h)]
-    r = radius
-    for y in range(h):
-        yc = y + 0.5
-        for x in range(w):
-            xc = x + 0.5
-            # distance to the nearest corner circle
-            dx = 0.0
-            if xc < r:
-                dx = r - xc
-            elif xc > w - r:
-                dx = xc - (w - r)
-            dy = 0.0
-            if yc < r:
-                dy = r - yc
-            elif yc > h - r:
-                dy = yc - (h - r)
-            if dx > 0.0 and dy > 0.0:
-                d = math.hypot(dx, dy)
-                buf[y][x] = max(0.0, min(1.0, r - d + 0.5))
-            else:
-                buf[y][x] = 1.0
-    return buf
-
-
 def render(size, polys, src_bbox):
     w = h = size * SS
     cov = [[0.0] * w for _ in range(h)]
@@ -125,32 +99,26 @@ def render(size, polys, src_bbox):
     for ring in polys:
         fill_ring(cov, w, h, ring, ox, oy, sc)
 
-    bg_cov = rounded_rect_coverage(w, h, w * CORNER)
     split = h * 0.5
 
     rows = []
     for y in range(size):
         row = bytearray()
         for x in range(size):
-            # average the SS x SS block
+            # average the SS x SS block of silhouette coverage
             a_map = 0.0
-            a_bg = 0.0
             for sy in range(SS):
                 cy = y * SS + sy
                 cmap = cov[cy]
-                cbg = bg_cov[cy]
                 for sx in range(SS):
                     cx = x * SS + sx
                     a_map += cmap[cx]
-                    a_bg += cbg[cx]
             a_map /= SS * SS
-            a_bg /= SS * SS
 
-            # icon colour: background, then flag-coloured silhouette on top
+            # Full-bleed navy tile; the launcher applies the corner rounding.
             r = BG[0]
             g = BG[1]
             b = BG[2]
-            a = a_bg
 
             if a_map > 0.0:
                 cy = y * SS + SS / 2.0
@@ -160,8 +128,9 @@ def render(size, polys, src_bbox):
                 g = fg_ * a_map + g * (1 - a_map)
                 b = fb * a_map + b * (1 - a_map)
 
+            # alpha = 255 across the whole square (full-bleed)
             row += bytes((int(round(r)), int(round(g)),
-                          int(round(b)), int(round(a * 255))))
+                          int(round(b)), 255))
         rows.append(row)
     return rows
 
@@ -209,7 +178,7 @@ def write_svg(path, polys, src_bbox):
 -->
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1"
      width="172" height="172" viewBox="0 0 1 1">
-  <rect x="0" y="0" width="1" height="1" rx="0.2" ry="0.2" fill="#0e1a2b"/>
+  <rect x="0" y="0" width="1" height="1" fill="#0e1a2b"/>
   <g fill="#0057b8">
 %s
   </g>
