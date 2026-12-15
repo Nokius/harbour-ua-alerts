@@ -344,12 +344,17 @@ Page {
     function notifyRegion(uid, status) {
         var name = API.getRegionName(uid)
         if (status === "N") {
-            if (Settings.isNotificationEnabled())
+            if (Settings.isNotificationEnabled()) {
+                if (Settings.isVibrationEnabled())
+                    Settings.vibrate(150)
                 notifier.allClear(name)
+            }
             return
         }
         if (Settings.isSoundEnabled())
             alertSound.playSample("air_raid", Settings.getMasterVolume())
+        if (Settings.isNotificationEnabled() && Settings.isVibrationEnabled())
+            Settings.vibrateAlert()
         if (Settings.isNotificationEnabled())
             notifier.publishAlert(status === "R" ? qsTr("Red alert") : qsTr("Alert"),
                                   name, status === "R")

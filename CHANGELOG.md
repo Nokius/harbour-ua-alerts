@@ -106,6 +106,21 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Added (vibration on alert)
+- The Settings **Vibration** toggle is now actually wired up. A new
+  vibrator module (created lazily in `SettingsManager.js` via
+  `Qt.createQmlObject`, so the app cannot crash on platforms where the
+  QtFeedback module or the device vibrator is missing) drives:
+  - an attention **pattern** (pulse, gap, longer pulse) when a new alert
+    starts,
+  - a short **confirmation pulse** on "all clear",
+  both only when notifications are enabled *and* the vibration switch is
+  on (mirroring how sound mirrors its own switch).
+- Settings gained a **Test vibration** row (shown only when the device
+  reports a usable vibrator) and a note when the device has none.
+- No new RPM dependency: the QML type is resolved at runtime, so the
+  build root requirements are unchanged.
+
 ### Fixed (volume slider & polling interval not persisting)
 - **The volume slider appeared to do nothing.** DConf stores values as
   strings, so a saved volume of 0.4 came back as `"0.4"`; the getter's

@@ -163,6 +163,89 @@ function getPollingInterval() {
     return n
 }
 
+// ------------------------------------------------------------ vibration
+/*
+ * The Vibrator is created lazily with Qt.createQmlObject() instead of a
+ * static `import QtFeedback 1.0` in a QML file: a missing Qt module in a
+ * top-level import fails the whole document at load time. Lazily, the app
+ * works with or without the feedback module - and without any new RPM
+ * dependency. (SailfishOS ships QtFeedback, so on real devices this is
+ * the working path; the guards simply keep it from breaking anything else.)
+ */
+var _vibrator = null
+var _vibratorAvailable = null   // null = not yet probed
+
+function getVibrator() {
+    if (_vibrator)
+        return _vibrator
+    if (_vibratorAvailable === false)
+        return null
+    try {
+        _vibrator = Qt.createQmlObject(
+            'import QtQuick 2.6\nimport QtFeedback 1.0\nVibrator { id: hapticVibrator }',
+            null, "UAAlertVibrator")
+        _vibratorAvailable = true
+    } catch (e) {
+        _vibrator = null
+        _vibratorAvailable = false
+        console.log("vibration unavailable: " + e)
+    }
+    return _vibrator
+}
+
+// The device's maximum duration in milliseconds (0 = no vibrator).
+function vibratorMaxDuration() {
+    var v = getVibrator()
+    return (v && v.maximumDuration > 0) ? v.maximumDuration : 0
+}
+
+// True once we know the device has a usable vibrator.
+function vibratorSupported() {
+    return vibratorMaxDuration() > 0
+}
+
+// A short pulse. Returns false when the request was not sent.
+function vibrate(durationMs) {
+    var v = getVibrator()
+    if (!v || v.maximumDuration <= 0)
+        return false
+    if (!v.vibrate(durationMs))
+        return false
+    return true
+}
+
+// Alert pattern: an attention pulse, a short gap, then a longer one.
+// vibrateWithCustomPattern() needs Qt 5.5+; on older modules fall back
+// to a single pulse.
+function vibrateAlert() {
+    var v = getVibrator()
+    if (!v || v.maximumDuration <= 0)
+        return false
+    if (typeof v.vibrateWithCustomPattern === "function")
+        v.vibrateWithCustomPattern([300, 400, 500])
+    else
+        v.vibrate(500)
+    return true
+}
+
+// Test pattern: the longest single pulse the device allows.
+function vibrateTest() {
+    var v = getVibrator()
+    if (!v || v.maximumDuration <= 0)
+        return false
+    v.vibrate(v.maximumDuration)
+    return true
+}
+
+// Short, human-readable explanation for the Settings page. Shown when the
+// device has no usable vibrator (no module, or maximumDuration is 0).
+function vibrationNote() {
+    var v = getVibrator()
+    if (!v || v.maximumDuration <= 0)
+        return qsTr("Vibration is not available on this device.")
+    return ""
+}
+
 function resetAllSettings() {
     var c = _cfg()
     c.clear()

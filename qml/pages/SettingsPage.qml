@@ -143,6 +143,47 @@ Page {
                 onCheckedChanged: Settings.saveNotificationSettings(notificationsSwitch.checked, checked)
             }
 
+            // A test control so users can find out whether the device's
+            // vibrator works, without waiting for a real alert.
+            Item {
+                height: (Settings.vibratorSupported() && notificationsSwitch.checked)
+                        ? Theme.itemSizeMedium : 0
+                visible: height > 0
+
+                BackgroundItem {
+                    width: parent.width
+                    height: parent.height
+                    onClicked: Settings.vibrateTest()
+
+                    Label {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Theme.horizontalPageMargin
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Test vibration")
+                        color: highlighted ? Theme.highlightColor : Theme.primaryColor
+                    }
+                    Label {
+                        anchors.right: parent.right
+                        anchors.rightMargin: Theme.horizontalPageMargin
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Play")
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: Theme.secondaryColor
+                    }
+                }
+            }
+
+            // Shown when the platform/module provides no usable vibrator.
+            Label {
+                width: parent.width - Theme.horizontalPageMargin * 2
+                x: Theme.horizontalPageMargin
+                visible: text.length > 0 && notificationsSwitch.checked
+                text: Settings.vibrationNote()
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+            }
+
             TextSwitch {
                 id: soundSwitch
                 text: qsTr("Sound")
