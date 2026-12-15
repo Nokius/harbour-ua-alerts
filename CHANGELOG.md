@@ -89,12 +89,14 @@ First packaged release. Not yet submitted to Harbour.
 ### Fixed (critical, pre-release code review)
 - **The status string was never parsed.** `getActiveAlertsStatus()` handed the
   raw HTTP body to `applyStatus()`, which iterated it character-by-character as
-  if it were the bare status string. But the endpoint returns a **JSON
-  envelope** (the reference `tools/alerts_client.py` reads `data.data`), so the
-  map and list would have parsed the JSON braces/quotes and shown nothing.
-  A new `extractStatusString()` accepts the bare string and, if that fails, a
-  JSON object (string body, `data`, `status` or `result` field), returning the
-  status string or `""`. Needs a token to confirm the exact field.
+  if it were the bare status string. In fact the endpoint returns the string
+  **JSON-encoded** — the body is a quoted string (confirmed live, HTTP 200),
+  and longer than 31 chars (it also covers raions/hromadas; the app reads only
+  the oblast positions, UID = index + 1). The original code would have parsed
+  the surrounding quotes and shown nothing. A new `extractStatusString()` turns
+  the body into a plain string (handling the quoted-string form, and falling
+  back to a bare string or object envelope for robustness), returning `""` if
+  nothing could be extracted.
 
 ### Changed (code review cleanup)
 - Removed dead code: `API.js` `getActiveAlertsDetailed()`,

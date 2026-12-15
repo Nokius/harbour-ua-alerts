@@ -56,11 +56,15 @@ function getActiveAlertsStatus(token, callback) {
 }
 
 /*
- * The status endpoint does not return the bare status string: it wraps it in
- * a JSON envelope (see tools/alerts_client.py, which reads data.data). The
- * shape has not been observable without a token, so accept it if the body is
- * already a bare "NNN..." string and otherwise extract the string field.
- * Returns "" if nothing could be extracted.
+ * The status endpoint returns the status string JSON-encoded: the HTTP body
+ * is a quoted string, e.g. "   NPN  NNN...". The string is longer than 31
+ * characters (it also covers raions/hromadas); the app reads only the oblast
+ * positions, where UID = index + 1.
+ *
+ * We turn the body into a plain string here. To stay robust if the API ever
+ * returns a bare string or an object envelope instead, we accept both and
+ * fall back to the data / status / result field. Returns "" if nothing could
+ * be extracted (e.g. an error body).
  */
 function extractStatusString(raw) {
     if (raw === null || raw === undefined)

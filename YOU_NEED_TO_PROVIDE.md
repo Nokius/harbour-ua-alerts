@@ -7,28 +7,22 @@ listed here.
 
 > Repo state as of this file: the app builds on OBS (i586 + aarch64), the
 > blank-window bug is fixed, and the icon PNGs + alert tone are already in the
-> tree. What remains is almost entirely *verification and credentials*, which
-> only you can supply.
+> tree. What remains is on-device verification and store assets — see below.
 
 ---
 
-## 1. API token — CRITICAL, blocks real testing
+## 1. API token — ✅ VERIFIED (2026-12-15)
 
-- **What:** a working alerts.in.ua API token.
-- **Why:** the API returns `401` without one, so I could not observe the real
-  response or exercise polling, the *Test* button, or live data. This is the
-  single biggest unknown right now.
-- **Get it:** register at <https://devs.alerts.in.ua/>, request via
-  `api@alerts.in.ua`.
-- **How to hand it over:** do **not** commit it. Either
-  (a) enter it yourself in the app on your test device, or
-  (b) send it through a secure channel so I can test locally.
-- **One open technical question a token resolves:** I made the status parser
-  accept either a bare status string or a JSON envelope (`{"data": "NNN…"}`).
-  Without a token I could not confirm which the API actually returns. Once you
-  have one, hit Settings → **Test** — a non-empty status string means we're
-  good; if it still shows nothing, that tells us the real envelope shape and it
-  is a one-line fix.
+The token works. It was exercised against the live API (read from a
+short-lived, gitignored file that was destroyed afterwards — the value never
+entered the repo, git, or these notes) and returned **HTTP 200**.
+
+That run also settled the last open technical question: the status endpoint
+returns the status string **JSON-encoded** (a quoted string), and the string
+is longer than 31 characters (oblasts plus raions/hromadas). The app reads
+only the 27 oblast positions, where **UID = index + 1**; `extractStatusString()`
+handles this. **No further action needed from you on the token** — but if you
+shared it in this chat, **rotate it at devs.alerts.in.ua** to be safe.
 
 ## 2. On-device / emulator test — REQUIRED before release
 
