@@ -219,19 +219,29 @@ function getRegionName(uid) {
  *
  * WHY the detailed endpoint (not the v2 status string): the v2 string has one
  * character per location in the API's INTERNAL order (oblasts, raions,
- * hromadas, cities) — NOT position i = UID i — so it cannot be mapped back to
+ * hromadas, cities) - NOT position i = UID i - so it cannot be mapped back to
  * the 27 oblasts reliably. The detailed records, however, each name their
  * location AND their parent oblast (location_oblast), so an alert is tied to
  * its oblast by name; the oblast's status is then the HIGHEST level among the
  * alerts that belong to it.
  *
+ * Stale alerts (started more than an hour ago) are excluded: the public list
+ * can keep entries for days. They are reported separately as `suppressed`
+ * so the caller can tell "aged out" from "cleared" and not fire an
+ * all-clear for an alert that is still running.
+ *
  * Returns { statusMap: {uid: "R"|"Y"|"P"|"N"},
+ *           alertIds:  {uid: id of the strongest non-stale alert},
+ *           suppressed:{uid: id of the strongest STALE alert, if any},
  *           alertList: [ { uid, status, typeName, startedAt } ] }
- * where alertList holds only the active (non-"N") oblasts, red first.
+ * where alertList holds only the active, non-stale (non-"N") oblasts, red
+ * first.
  */
 function parseDetailedAlerts(alerts) {
     var rank = { "N": 0, "P": 1, "Y": 2, "R": 3 }
     var inv  = { 0: "N", 1: "P", 2: "Y", 3: "R" }
+    // Alerts older than this are considered stale.
+    var maxAgeMs = 3600 * 1000
 
     function chFor(level) {
         if (level === "red")     return "R"
@@ -243,8 +253,12 @@ function parseDetailedAlerts(alerts) {
         return "N"
     }
 
-    var best = {}      // uid -> highest rank seen
-    var info = {}      // uid -> { typeName, startedAt } of the strongest alert
+    var best = {}        // uid -> highest rank seen
+    var bestStale = {}   // uid -> highest rank among stale alerts
+    var info = {}        // uid -> { typeName, startedAt, alertId } of the
+                         //   strongest fresh alert
+    var suppressed = {}  // uid -> alertId of the strongest stale alert
+    var now = Date.now()
 
     // The endpoint wraps the array as { alerts: [...], meta: {...} }; accept
     // either the array or the envelope.
@@ -264,13 +278,27 @@ function parseDetailedAlerts(alerts) {
             uid = getRegionUidByName(a.location_title)
         if (!uid)
             continue
+        var aId = (a.id !== undefined && a.id !== null)
+                 ? a.id : a.started_at
+        // Stale alert: started more than an hour ago (only when the
+        // timestamp is parseable). Track it separately so the caller does
+        // not treat it as a cleared alert.
+        if (a.started_at) {
+            var ts = new Date(a.started_at).getTime()
+            if (!isNaN(ts) && now - ts > maxAgeMs) {
+                if (!(uid in bestStale) || rank[ch] > bestStale[uid]) {
+                    bestStale[uid] = rank[ch]
+                    suppressed[uid] = aId
+                }
+                continue
+            }
+        }
         var r = rank[ch]
         if (!(uid in best) || r > best[uid]) {
             best[uid] = r
             info[uid] = { typeName: alertTypeName(a.alert_type),
                           startedAt: a.started_at ? new Date(a.started_at) : null,
-                          alertId: (a.id !== undefined && a.id !== null)
-                                   ? a.id : a.started_at }
+                          alertId: aId }
         }
     }
 
@@ -288,7 +316,8 @@ function parseDetailedAlerts(alerts) {
     }
     // Highest level first (red = 3).
     out.sort(function (x, y) { return rank[y.status] - rank[x.status] })
-    return { statusMap: statusMap, alertIds: alertIds, alertList: out }
+    return { statusMap: statusMap, alertIds: alertIds, alertList: out,
+             suppressed: suppressed }
 }
 
 /**

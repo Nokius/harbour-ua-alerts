@@ -106,6 +106,19 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Changed (alerts older than 1h are ignored)
+- Alerts whose `started_at` is more than an hour old are no longer shown,
+  coloured on the map, listed, or announced. The public active-alert feed
+  demonstrably keeps entries for days; only the last hour matters.
+- Such stale alerts are tracked silently (with a "not alarmed for" mark), so
+  an alert that crosses the 1h boundary keeps neither re-alarming nor
+  triggering a false "all clear" while it is still running. The all-clear
+  fires when the alert we actually alarmed for stops being reported.
+- A stale alert that reappears after a data gap (API flapping) does not
+  produce a duplicate all-clear; an old alert that ended without ever being
+  alarmed for produces no all-clear at all.
+- Unparseable timestamps are treated as fresh (fail visible, not silent).
+
 ### Fixed (notifications & region filtering)
 - **No more notifications for old/ongoing alerts.** The app now tracks each
   region's current alert by its unique id. On first load (app start), alerts

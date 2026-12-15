@@ -18,6 +18,7 @@ Page {
     // alert keeps being reported across polls, it stays silent.
     property var knownAlerts: ({})
     property var lastAlertIds: ({})
+    property var lastSuppressed: ({})
     property bool hasKnownAlerts: false
     property bool isLoading: false
     property string lastError: ""
@@ -244,6 +245,7 @@ Page {
         var parsed = API.parseDetailedAlerts(alerts)
         var statuses = parsed.statusMap
         var ids = parsed.alertIds
+        var suppressed = parsed.suppressed
         var allAlerts = parsed.alertList
 
         // The list, banner and cover show only the selected regions (the
@@ -262,20 +264,40 @@ Page {
         for (var r = 0; r < selectedRegions.length; ++r) {
             var rUid = selectedRegions[r]
             var st = statuses[rUid] || "N"
-            known[rUid] = (st !== "N") ? ids[rUid] : undefined
+            // A region whose only alert just aged out (older than an hour)
+            // still "knows" it (fresh: false) - it is running, just
+            // untracked - so it can neither re-alarm nor falsely all-clear.
+            var curId = (st !== "N") ? ids[rUid]
+                     : (rUid in suppressed) ? suppressed[rUid] : undefined
+            var curFresh = (st !== "N")
             if (!firstLoad) {
-                // Sound + system notification exactly once per alert: when
-                // the strongest alert of a region starts (new id), changes,
-                // or clears.
                 var prev = (rUid in knownAlerts) ? knownAlerts[rUid] : undefined
-                var cur = (st !== "N") ? ids[rUid] : undefined
-                if (prev !== cur)
-                    notifyRegion(rUid, st)
+                if (curFresh) {
+                    // A fresh (within the last hour) alert that we have not
+                    // alarmed for yet: sound + system notification, once.
+                    if (!prev || prev.id !== curId)
+                        notifyRegion(rUid, st)
+                } else if (prev && prev.fresh === true &&
+                           !(curId !== undefined && curId === prev.id)) {
+                    // The fresh alert we alarmed for is no longer tracked.
+                    // "All clear" - unless the very same alert is still
+                    // running and merely aged out of the 1h window
+                    // (curId === prev.id). Other old alerts are outside the
+                    // tracking window and do not block the all-clear.
+                    notifyRegion(rUid, "N")
+                }
             }
+            // Remember "alarmed for this id" across the fresh -> stale
+            // transition, so the all-clear still fires when such an alert
+            // finally disappears.
+            var remembered = (prev && prev.fresh === true && prev.id === curId)
+            known[rUid] = (curId !== undefined)
+                          ? { id: curId, fresh: curFresh || remembered } : undefined
         }
 
         knownAlerts = known
         lastAlertIds = ids
+        lastSuppressed = suppressed
         hasKnownAlerts = true
 
         statusMap = statuses
@@ -309,7 +331,10 @@ Page {
             var prev = (rUid in knownAlerts) ? knownAlerts[rUid] : undefined
             if (prev === undefined) {
                 var st = statusMap[rUid] || "N"
-                prev = (st !== "N") ? lastAlertIds[rUid] : undefined
+                if (st !== "N")
+                    prev = { id: lastAlertIds[rUid], fresh: true }
+                else if (lastSuppressed[rUid] !== undefined)
+                    prev = { id: lastSuppressed[rUid], fresh: false }
             }
             known[rUid] = prev
         }
