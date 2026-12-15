@@ -1,13 +1,19 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../js/API.js" as API
+import "../js/SettingsManager.js" as Settings
 
 Page {
     id: settingsPage
     allowedOrientations: defaultAllowedOrientations
 
+    property bool tokenConfigured: Settings.hasValidToken()
+    property bool testRunning: false
+    property string testResult: ""
+
     SilicaFlickable {
         anchors.fill: parent
-        contentHeight: column.height
+        contentHeight: column.height + Theme.paddingLarge
 
         VerticalScrollDecorator {}
 
@@ -19,200 +25,206 @@ Page {
                 title: qsTr("Settings")
             }
 
-            // API Configuration Section
+            // ------------------------------------------------ API token
             SectionHeader {
-                text: qsTr("API Configuration")
+                text: qsTr("API access")
             }
 
             TextField {
-                id: apiTokenField
-                width: parent.width - Theme.paddingLarge * 2
-                anchors.horizontalCenter: parent.horizontalCenter
-                label: qsTr("API Token")
-                placeholderText: qsTr("Enter your alerts.in.ua API token")
-                text: ""  // TODO: Load from settings
-                description: qsTr("Get token from devs.alerts.in.ua")
-                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                onTextChanged: saveSettings()
+                id: tokenField
+                width: parent.width - Theme.horizontalPageMargin * 2
+                x: Theme.horizontalPageMargin
+                label: qsTr("alerts.in.ua API token")
+                placeholderText: qsTr("Paste your token")
+                echoMode: TextInput.Password
+                inputMethodHints: Qt.ImhNoAutoUppercase
+                                  | Qt.ImhNoPredictiveText
+                                  | Qt.ImhSensitiveData
+                description: qsTr("Stored obfuscated on this device and only sent to api.alerts.in.ua")
             }
 
-            Button {
-                text: qsTr("Test Connection")
-                width: parent.width - Theme.paddingLarge * 2
-                anchors.horizontalCenter: parent.horizontalCenter
-                onClicked: testApiConnection()
+            ButtonLayout {
+                Button {
+                    text: qsTr("Save")
+                    enabled: tokenField.text.length > 0
+                    onClicked: {
+                        if (Settings.saveToken(tokenField.text)) {
+                            tokenField.text = ""
+                            settingsPage.tokenConfigured = true
+                            settingsPage.testResult = qsTr("Token saved")
+                        } else {
+                            settingsPage.testResult = qsTr("Token rejected: expected a long alphanumeric value")
+                        }
+                    }
+                }
+
+                Button {
+                    text: settingsPage.testRunning ? qsTr("Testing…") : qsTr("Test")
+                    enabled: !settingsPage.testRunning && Settings.hasValidToken()
+                    onClicked: settingsPage.testConnection()
+                }
             }
 
-            // Notification Settings
-            SectionHeader {
-                text: qsTr("Notifications")
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - Theme.horizontalPageMargin * 2
+                text: settingsPage.tokenConfigured
+                      ? qsTr("A token is configured")
+                      : qsTr("No token configured")
+                color: settingsPage.tokenConfigured ? Theme.highlightColor
+                                                    : Theme.secondaryColor
+                font.pixelSize: Theme.fontSizeExtraSmall
             }
 
-            TextSwitch {
-                id: enableNotifications
-                width: parent.width
-                text: qsTr("Enable Notifications")
-                description: qsTr("Show notifications for active alerts")
-                checked: true  // TODO: Load from settings
-                onCheckedChanged: saveSettings()
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - Theme.horizontalPageMargin * 2
+                visible: settingsPage.testResult !== ""
+                text: settingsPage.testResult
+                wrapMode: Text.Wrap
+                color: Theme.secondaryColor
+                font.pixelSize: Theme.fontSizeExtraSmall
             }
 
-            TextSwitch {
-                id: enableSound
-                width: parent.width
-                text: qsTr("Enable Sound Alerts")
-                description: qsTr("Play sounds for new alerts")
-                checked: true
-                enabled: enableNotifications.checked
-                onCheckedChanged: saveSettings()
+            ButtonLayout {
+                Button {
+                    text: qsTr("Clear token")
+                    enabled: settingsPage.tokenConfigured
+                    onClicked: {
+                        Settings.saveToken("")
+                        settingsPage.tokenConfigured = false
+                        settingsPage.testResult = qsTr("Token removed")
+                    }
+                }
+
+                Button {
+                    text: qsTr("Get a token")
+                    onClicked: Qt.openUrlExternally("https://devs.alerts.in.ua/")
+                }
             }
 
-            TextSwitch {
-                id: enableVibration
-                width: parent.width
-                text: qsTr("Enable Vibration")
-                description: qsTr("Vibrate device on new alerts")
-                checked: true
-                enabled: enableNotifications.checked
-                onCheckedChanged: saveSettings()
-            }
-
-            // Sound Settings
-            SectionHeader {
-                text: qsTr("Sound Settings")
-            }
-
-            ValueButton {
-                label: qsTr("Alert Sounds")
-                value: qsTr("Configure")
-                description: qsTr("Customize sounds per alert type")
-                onClicked: pageStack.push(Qt.resolvedUrl("SoundSettingsPage.qml"))
-            }
-
-            Slider {
-                id: masterVolume
-                width: parent.width - Theme.paddingLarge * 2
-                anchors.horizontalCenter: parent.horizontalCenter
-                label: qsTr("Master Volume")
-                minimum: 0
-                maximum: 100
-                value: 80  // TODO: Load from settings
-                stepSize: 10
-                onValueChanged: saveSettings()
-            }
-
-            // Monitoring Settings
-            SectionHeader {
-                text: qsTr("Monitoring")
-            }
-
-            TextSwitch {
-                id: backgroundMonitoring
-                width: parent.width
-                text: qsTr("Background Monitoring")
-                description: qsTr("Check for alerts when app is closed")
-                checked: true
-                onCheckedChanged: saveSettings()
-            }
-
-            ValueButton {
-                label: qsTr("Update Interval")
-                value: "60 seconds"  // TODO: Load from settings
-                description: qsTr("How often to check for new alerts")
-                onClicked: showUpdateIntervalDialog()
-            }
-
-            // Region Settings
+            // ------------------------------------------------ regions
             SectionHeader {
                 text: qsTr("Regions")
             }
 
             ValueButton {
-                label: qsTr("Selected Regions")
-                value: "%1 regions".arg(getSelectedRegionCount())
-                description: qsTr("Choose which regions to monitor")
+                label: qsTr("Monitored regions")
+                value: qsTr("%n selected", "", Settings.loadSelectedRegions().length)
                 onClicked: pageStack.push(Qt.resolvedUrl("RegionSelectPage.qml"))
             }
 
-            // Advanced Settings
+            // ------------------------------------------------ alerts
             SectionHeader {
-                text: qsTr("Advanced")
+                text: qsTr("Alerts")
             }
 
             TextSwitch {
-                id: nightMode
-                width: parent.width
-                text: qsTr("Night Mode")
-                description: qsTr("Reduce volume and notifications at night")
-                checked: false
-                onCheckedChanged: saveSettings()
+                id: notificationsSwitch
+                text: qsTr("System notifications")
+                checked: Settings.isNotificationEnabled()
+                onCheckedChanged: Settings.saveNotificationSettings(checked, vibrationSwitch.checked)
+            }
+
+            TextSwitch {
+                id: vibrationSwitch
+                text: qsTr("Vibration")
+                checked: Settings.isVibrationEnabled()
+                enabled: notificationsSwitch.checked
+                onCheckedChanged: Settings.saveNotificationSettings(notificationsSwitch.checked, checked)
+            }
+
+            TextSwitch {
+                id: soundSwitch
+                text: qsTr("Sound")
+                checked: Settings.isSoundEnabled()
+                onCheckedChanged: Settings.saveSoundSettings(checked,
+                                                             volumeSlider.value / 100)
+            }
+
+            Slider {
+                id: volumeSlider
+                width: parent.width - Theme.horizontalPageMargin * 2
+                x: Theme.horizontalPageMargin
+                label: qsTr("Volume")
+                minimumValue: 0
+                maximumValue: 100
+                stepSize: 5
+                value: Math.round(Settings.getMasterVolume() * 100)
+                enabled: soundSwitch.checked
+                valueText: value + "%"
+                onValueChanged: {
+                    if (soundSwitch.checked)
+                        Settings.saveSoundSettings(true, value / 100)
+                }
             }
 
             ValueButton {
-                label: qsTr("Night Mode Hours")
-                value: "22:00 - 07:00"
-                enabled: nightMode.checked
-                description: qsTr("Quiet hours for notifications")
-                onClicked: showNightHoursDialog()
+                label: qsTr("Alert sounds")
+                value: qsTr("Configure")
+                onClicked: pageStack.push(Qt.resolvedUrl("SoundSettingsPage.qml"))
             }
 
-            ValueButton {
-                label: qsTr("Clear Cache")
-                value: qsTr("Clear")
-                description: qsTr("Remove cached alert data")
-                onClicked: clearCache()
+            // ------------------------------------------------ polling
+            SectionHeader {
+                text: qsTr("Background updates")
             }
 
-            // About
+            ComboBox {
+                id: intervalCombo
+                width: parent.width - Theme.horizontalPageMargin * 2
+                x: Theme.horizontalPageMargin
+                label: qsTr("Polling interval")
+                currentIndex: {
+                    var v = Settings.getPollingInterval()
+                    var opts = [30, 60, 120, 300, 600]
+                    var i = opts.indexOf(v)
+                    return i >= 0 ? i : 1
+                }
+                menu: ContextMenu {
+                    Repeater {
+                        model: ["30 s", "60 s", "2 min", "5 min", "10 min"]
+                        MenuItem {
+                            text: modelData
+                            onClicked: Settings.savePollingInterval(
+                                           [30, 60, 120, 300, 600][index])
+                        }
+                    }
+                }
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - Theme.horizontalPageMargin * 2
+                text: qsTr("The app polls alerts.in.ua while it is open. Please keep the official channels available as well.")
+                wrapMode: Text.Wrap
+                color: Theme.secondaryColor
+                font.pixelSize: Theme.fontSizeExtraSmall
+            }
+
+            // ------------------------------------------------ about
             SectionHeader {
                 text: qsTr("About")
             }
 
             ValueButton {
                 label: qsTr("About UA-Alert")
-                value: "v0.1.0"
+                value: "0.1.0"
                 onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-            }
-
-            // Spacer
-            Item {
-                width: 1
-                height: Theme.paddingXXLarge * 2
             }
         }
     }
 
-    function saveSettings() {
-        // TODO: Implement actual settings saving
-        console.log("Saving settings...")
-        console.log("API Token:", apiTokenField.text ? "***" : "(empty)")
-        console.log("Notifications:", enableNotifications.checked)
-        console.log("Sound:", enableSound.checked)
-        console.log("Volume:", masterVolume.value)
-    }
-
-    function testApiConnection() {
-        // TODO: Implement API test
-        console.log("Testing API connection...")
-    }
-
-    function getSelectedRegionCount() {
-        // TODO: Get from settings
-        return 0
-    }
-
-    function showUpdateIntervalDialog() {
-        // TODO: Show dialog with interval options
-        console.log("Show update interval dialog")
-    }
-
-    function showNightHoursDialog() {
-        // TODO: Show dialog for night mode hours
-        console.log("Show night hours dialog")
-    }
-
-    function clearCache() {
-        // TODO: Implement cache clearing
-        console.log("Clearing cache...")
+    function testConnection() {
+        testRunning = true
+        testResult = ""
+        API.getActiveAlertsStatus(Settings.loadToken(), function (err, body) {
+            settingsPage.testRunning = false
+            if (err)
+                settingsPage.testResult = qsTr("Failed: %1").arg(err.message)
+            else
+                settingsPage.testResult = qsTr("Connection OK (%1 regions reported)")
+                                      .arg(body ? body.length : 0)
+        })
     }
 }

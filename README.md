@@ -126,22 +126,22 @@ Configure volume per type in Settings → Sounds
 
 ```
 harbour-ua-alerts/
-├── harbour-ua-alerts.pro    # Qt project file
-├── harbour-ua-alerts.yaml   # OBS build spec
-├── harbour-ua-alerts.desktop # Desktop entry
-├── qml/                     # QML source files
-│   ├── harbour-ua-alerts.qml # Main QML file
-│   ├── cover/               # Cover UI
-│   ├── pages/               # Application pages
-│   ├── components/          # Reusable components
-│   └── js/                  # JavaScript modules
-├── icons/                   # Application icons
-├── sounds/                  # Alert sounds
-├── resources/               # Resources and translations
-├── rpm/                     # RPM packaging
-├── PLAN.md                 # Development plan
-├── API_REFERENCE.md        # API documentation
-└── README.md               # This file
+├── harbour-ua-alerts.pro        # qmake project (QML only)
+├── harbour-ua-alerts.yaml       # OBS build description
+├── harbour-ua-alerts.desktop    # desktop entry
+├── qml/
+│   ├── harbour-ua-alerts.qml    # application window + cover wiring
+│   ├── pages/                   # MainPage, RegionSelect, RegionDetails,
+│   │                            # Settings, SoundSettings, About, License, Privacy
+│   ├── components/              # UkraineMap, AlertItem, AlertBanner,
+│   │                            # AlertSound, AlertNotifier
+│   ├── cover/CoverPage.qml
+│   └── js/                      # API, Settings, Token, Colors, UkraineRegions
+├── sounds/                      # alert WAV files + attribution
+├── icons/                       # 86 / 108 / 128 / 172 px app icons
+├── rpm/                         # spec + changes
+├── tools/                       # gen_map.py, check_qml.py
+└── BUILD_REPORT.md              # build failure analysis + code audit
 ```
 
 ## Development
@@ -249,6 +249,7 @@ See [CHANGELOG.md](CHANGELOG.md) for version history and known bugs.
 - **API**: [alerts.in.ua](https://alerts.in.ua)
 - **Alert Sounds**: Freesound.org - deleted_user_2906614 (CC0 License)
   - Source: https://freesound.org/people/deleted_user_2906614/sounds/263621/
+- **Region geometry**: geoBoundaries (UKR/ADM1), ODbL 1.0, derived from OpenStreetMap
 - **Icons**: Material Icons (Apache 2.0)
 - **Sounds**: Community contributed / Creative Commons
 - **Original Concept**: alerts.in.ua team

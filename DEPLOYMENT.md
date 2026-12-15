@@ -29,11 +29,12 @@ cd sounds/
 sudo apt install ffmpeg  # If not installed
 ./convert_sounds.sh
 
-# 2. Convert icons (requires ImageMagick)
+# 2. Convert icons (requires ImageMagick) - replaces the 1x1 placeholders
 cd ..
-convert icons/harbour-ua-alerts.svg -resize 86x86 icons/86x86/harbour-ua-alerts.png
-convert icons/harbour-ua-alerts.svg -resize 128x128 icons/128x128/harbour-ua-alerts.png
-convert icons/harbour-ua-alerts.svg -resize 172x172 icons/172x172/harbour-ua-alerts.png
+for s in 86x86 108x108 128x128 172x172; do
+  convert -background none icons/harbour-ua-alerts.svg \
+          -resize ${s%%x*}x${s##*x} icons/$s/harbour-ua-alerts.png
+done
 
 # 3. Commit and push to GitHub
 git add .
@@ -113,13 +114,12 @@ file *.wav
 ```bash
 cd harbour-ua-alerts/
 
-# Create directories
-mkdir -p icons/86x86 icons/128x128 icons/172x172
 
-# Convert SVG to PNG
-convert icons/harbour-ua-alerts.svg -resize 86x86 icons/86x86/harbour-ua-alerts.png
-convert icons/harbour-ua-alerts.svg -resize 128x128 icons/128x128/harbour-ua-alerts.png
-convert icons/harbour-ua-alerts.svg -resize 172x172 icons/172x172/harbour-ua-alerts.png
+# Convert SVG to PNG (86, 108, 128 and 172 px)
+for s in 86 108 128 172; do
+  convert -background none icons/harbour-ua-alerts.svg -resize ${s}x${s} \
+          icons/${s}x${s}/harbour-ua-alerts.png
+done
 
 # Verify
 file icons/*/harbour-ua-alerts.png

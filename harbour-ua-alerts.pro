@@ -1,36 +1,48 @@
 # harbour-ua-alerts.pro
 #
-# Copyright (C) 2024 Nokius
-#
-
-TEMPLATE = app
-CONFIG += qt warn_on
-CONFIG += sailfishapp
+# QML-only Sailfish OS application (CONFIG += sailfishapp_qml).
+# No C++ sources are needed: libsailfishapp's prf installs the QML tree,
+# the desktop file and the launcher wrapper.
 
 TARGET = harbour-ua-alerts
 
-# Input
-SOURCES += src/harbour-ua-alerts.cpp
+CONFIG += sailfishapp_qml
 
-# Install rules
-sailfishapp_icons.files = $$OUT_PWD/app/icons/86x86/harbour-ua-alerts.png
-sailfishapp_icons.path = /usr/share/icons/hicolor/86x86/apps
-INSTALLS += sailfishapp_icons
+# Installed to /usr/share/icons/hicolor/<size>/apps/
+SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
 
-sailfishapp_icons128.files = $$OUT_PWD/app/icons/128x128/harbour-ua-alerts.png
-sailfishapp_icons128.path = /usr/share/icons/hicolor/128x128/apps
-INSTALLS += sailfishapp_icons128
+DISTFILES += \
+    harbour-ua-alerts.desktop \
+    rpm/harbour-ua-alerts.spec \
+    rpm/harbour-ua-alerts.changes \
+    qml/components/AlertBanner.qml \
+    qml/components/AlertItem.qml \
+    qml/components/AlertNotifier.qml \
+    qml/components/AlertSound.qml \
+    qml/components/UkraineMap.qml \
+    qml/cover/CoverPage.qml \
+    qml/harbour-ua-alerts.qml \
+    qml/pages/AboutPage.qml \
+    qml/pages/LicensePage.qml \
+    qml/pages/MainPage.qml \
+    qml/pages/PrivacyPage.qml \
+    qml/pages/RegionDetailsPage.qml \
+    qml/pages/RegionSelectPage.qml \
+    qml/pages/SettingsPage.qml \
+    qml/pages/SoundSettingsPage.qml \
+    qml/js/API.js \
+    qml/js/Colors.js \
+    qml/js/SettingsManager.js \
+    qml/js/TokenManager.js \
+    qml/js/UkraineRegions.js
 
-sailfishapp_icons172.files = $$OUT_PWD/app/icons/172x172/harbour-ua-alerts.png
-sailfishapp_icons172.path = /usr/share/icons/hicolor/172x172/apps
-INSTALLS += sailfishapp_icons172
+# Alert sounds are installed by the spec file to
+# /usr/share/harbour-ua-alerts/sounds (see AlertSound.qml).
+OTHER_FILES += \
+    sounds/air_raid.wav \
+    sounds/drone.wav \
+    sounds/missile.wav \
+    sounds/artillery.wav \
+    sounds/notification.wav
 
-sailfishapp_desktop.files = harbour-ua-alerts.desktop
-sailfishapp_desktop.path = /usr/share/applications
-INSTALLS += sailfishapp_desktop
-
-qml.files = qml \
-    resources \
-    sounds/*.wav
-qml.path = /usr/share/$$TARGET
-INSTALLS += qml
+CONFIG(release, debug|release): DEFINES += QT_NO_DEBUG_OUTPUT

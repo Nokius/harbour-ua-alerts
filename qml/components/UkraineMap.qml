@@ -1,226 +1,158 @@
+/*
+ * UkraineMap.qml - schematic map of Ukraine coloured by alert status
+ *
+ * Renders the oblast polygons from js/UkraineRegions.js on a Canvas.
+ * (QtQuick does not allow manipulating an SVG's DOM, so the polygon
+ *  data is shipped as plain data and drawn directly.)
+ */
+
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../js/UkraineRegions.js" as Regions
+import "../js/Colors.js" as Colors
 
 Item {
-    id: mapComponent
-    width: parent ? parent.width : 400
-    height: width * 0.68  // Maintain aspect ratio from 700x480
+    id: mapItem
 
-    // Properties
-    property var alertStatus: ({})  // { uid: "R"|"Y"|"N"|"P" }
-    property var selectedRegions: []  // Array of UIDs
-    property bool showOnlySelected: false
-    property alias hoverEnabled: mouseArea.hoverEnabled
+    implicitWidth: Regions.VIEW_WIDTH
+    implicitHeight: Regions.VIEW_HEIGHT
 
-    // Alert level colors
-    readonly property color colorRed: "#FF4444"
-    readonly property color colorYellow: "#FFDD00"
-    readonly property color colorGreen: "#44DD44"
-    readonly property color colorPartial: "#FFA500"
-    readonly property color colorGray: "#CCCCCC"
-    readonly property color colorNoData: "#EEEEEE"
+    // uid -> "R" | "Y" | "P" | "N"
+    property var alertStatus: ({})
+    // uids the user monitors; others are dimmed
+    property var selectedRegions: []
+    property bool dimUnselected: true
+    property bool interactive: true
 
-    // Map component
-    Loader {
-        id: svgLoader
-        anchors.fill: parent
-        source: "qrc:/resources/map/ukraine_map_clean.svg"
-        asynchronous: true
-
-        onStatusChanged: {
-            if (status === Loader.Ready) {
-                console.log("Map loaded successfully")
-                applyAlertColors()
-            } else if (status === Loader.Error) {
-                console.log("Map loading failed")
-            }
-        }
-    }
-
-    // Mouse interaction
-    MouseArea {
-        id: mouseArea
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.LeftButton
-
-        onPositionChanged: {
-            var item = mapComponent.mapItemFromPosition(mouse.x, mouse.y)
-            if (item) {
-                // Show tooltip with region info
-                var uid = getRegionUidFromItem(item)
-                if (uid) {
-                    var name = API.getRegionName(uid)
-                    var status = alertStatus[uid] || "N"
-                    tooltip.text = name + "\n" + getStatusText(status)
-                    tooltip.x = mouse.x + 10
-                    tooltip.y = mouse.y - 30
-                    tooltip.visible = true
-                }
-            } else {
-                tooltip.visible = false
-            }
-        }
-
-        onContainsMouseChanged: {
-            if (!containsMouse) {
-                tooltip.visible = false
-            }
-        }
-
-        onClicked: {
-            var item = mapComponent.mapItemFromPosition(mouse.x, mouse.y)
-            if (item) {
-                var uid = getRegionUidFromItem(item)
-                if (uid) {
-                    regionClicked(uid)
-                }
-            }
-        }
-    }
-
-    // Tooltip
-    Rectangle {
-        id: tooltip
-        visible: false
-        width: tooltipText.width + Theme.paddingMedium * 2
-        height: tooltipText.height + Theme.paddingMedium
-        radius: Theme.paddingSmall
-        color: Theme.rgba(Theme.highlightColor, 0.9)
-        z: 1000
-
-        Label {
-            id: tooltipText
-            anchors.centerIn: parent
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.primaryColor
-            wrapMode: Text.Wrap
-            maximumLineCount: 3
-        }
-    }
-
-    // Signal when region is clicked
     signal regionClicked(string uid)
 
-    // Functions
-    function getRegionUidFromItem(item) {
-        if (!item || !item.id) {
-            return null
-        }
-
-        // Reverse lookup from SVG item ID to UID
-        var mapping = {
-            "khmelnytsk_obl": "3",
-            "vinnytsya_obl": "4",
-            "rivne_obl": "5",
-            "volynska_obl": "8",
-            "dnipropetrovsk_obl": "9",
-            "zhytomyr_obl": "10",
-            "zakarpattia_obl": "11",
-            "zaporizha_obl": "12",
-            "ivano-frankivsk": "13",
-            "kyiv_obl": "14",
-            "kirovohrad_obl": "15",
-            "luhansk_obl": "16",
-            "mykolaiv_obl": "17",
-            "odesa_obl": "18",
-            "poltava_obl": "19",
-            "sumy_obl": "20",
-            "ternopil_obl": "21",
-            "kharkiv_obl-9": "22",
-            "kherson_obl": "23",
-            "cherkasy_obl": "24",
-            "chernihov_obl": "25",
-            "chernivtsi_obl": "26",
-            "lviv_obl": "27",
-            "crimea": "29",
-            "sevastopil": "30",
-            "kyiv": "31"
-        }
-
-        return mapping[item.id] || null
-    }
-
-    function mapItemFromPosition(x, y) {
-        if (!svgLoader.item) {
-            return null
-        }
-
-        // Find SVG path element at position
-        var item = svgLoader.item.childAt(x, y)
-        while (item) {
-            if (item.tagName === "path" && item.id && item.id.indexOf("obl") >= 0) {
-                return item
+    // ------------------------------------------------------------ bounds
+    // Per-region bounding boxes, used for tap hit testing.
+    readonly property var _bounds: {
+        var b = {}
+        for (var uid in Regions.REGIONS) {
+            var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9
+            var rings = Regions.REGIONS[uid]
+            for (var r = 0; r < rings.length; ++r) {
+                var ring = rings[r]
+                for (var i = 0; i < ring.length; i += 2) {
+                    var x = ring[i], y = ring[i + 1]
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                }
             }
-            item = item.parent
+            b[uid] = { x: minX, y: minY, w: maxX - minX, h: maxY - minY,
+                       area: (maxX - minX) * (maxY - minY) }
         }
-        return null
+        return b
     }
 
-    function getStatusText(status) {
-        switch (status) {
-            case "R": return qsTr("Red Alert")
-            case "Y": return qsTr("Yellow Alert")
-            case "P": return qsTr("Partial Alert")
-            case "N": return qsTr("No Alert")
-            default: return qsTr("No Data")
+    // ------------------------------------------------------------ drawing
+    Canvas {
+        id: canvas
+        anchors.fill: parent
+        renderStrategy: Canvas.Cooperative
+        renderTarget: Canvas.Image
+
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.clearRect(0, 0, width, height)
+
+            var s = Math.min(width / Regions.VIEW_WIDTH,
+                             height / Regions.VIEW_HEIGHT)
+            var ox = (width - Regions.VIEW_WIDTH * s) * 0.5
+            var oy = (height - Regions.VIEW_HEIGHT * s) * 0.5
+
+            ctx.save()
+            ctx.translate(ox, oy)
+            ctx.scale(s, s)
+
+            var uids = Object.keys(Regions.REGIONS)
+            for (var n = 0; n < uids.length; ++n) {
+                var uid = uids[n]
+                var rings = Regions.REGIONS[uid]
+
+                ctx.beginPath()
+                for (var r = 0; r < rings.length; ++r) {
+                    var ring = rings[r]
+                    if (ring.length < 6)
+                        continue
+                    ctx.moveTo(ring[0], ring[1])
+                    for (var i = 2; i < ring.length; i += 2)
+                        ctx.lineTo(ring[i], ring[i + 1])
+                    ctx.closePath()
+                }
+
+                var followed = mapItem.selectedRegions.indexOf(uid) >= 0
+                var st = mapItem.alertStatus[uid] || "N"
+
+                ctx.globalAlpha = (mapItem.dimUnselected && !followed) ? 0.30 : 1.0
+                ctx.fillStyle = Colors.forStatus(st)
+                ctx.fill()
+
+                ctx.lineWidth = 1.4 / s
+                ctx.strokeStyle = Colors.border
+                ctx.stroke()
+            }
+
+            ctx.globalAlpha = 1.0
+            ctx.restore()
         }
     }
 
-    function getColorForStatus(status) {
-        switch (status) {
-            case "R": return colorRed
-            case "Y": return colorYellow
-            case "P": return colorPartial
-            case "N": return colorGreen
-            default: return colorNoData
+    // ------------------------------------------------------------ status
+    onAlertStatusChanged: canvas.requestPaint()
+    onSelectedRegionsChanged: canvas.requestPaint()
+    onWidthChanged: canvas.requestPaint()
+    onHeightChanged: canvas.requestPaint()
+
+    function setStatus(uid, status) {
+        var s = {}
+        for (var k in alertStatus)
+            s[k] = alertStatus[k]
+        s[uid] = status
+        alertStatus = s
+    }
+
+    function setStatusMap(map) {
+        alertStatus = map || ({})
+    }
+
+    // ------------------------------------------------------------ input
+    MouseArea {
+        anchors.fill: parent
+        enabled: mapItem.interactive
+        onClicked: {
+            var uid = mapItem.regionAt(mouse.x, mouse.y)
+            if (uid)
+                mapItem.regionClicked(uid)
         }
     }
 
-    function applyAlertColors() {
-        if (!svgLoader.item) {
-            return
-        }
+    // Convert widget coords -> view coords, then pick the smallest
+    // bounding box that contains the point.
+    function regionAt(px, py) {
+        var s = Math.min(width / Regions.VIEW_WIDTH, height / Regions.VIEW_HEIGHT)
+        if (s <= 0)
+            return ""
+        var ox = (width - Regions.VIEW_WIDTH * s) * 0.5
+        var oy = (height - Regions.VIEW_HEIGHT * s) * 0.5
+        var vx = (px - ox) / s
+        var vy = (py - oy) / s
 
-        // Get all path elements
-        var paths = svgLoader.item.querySelectorAll("path")
-        for (var i = 0; i < paths.length; i++) {
-            var path = paths[i]
-            var uid = getRegionUidFromItem(path)
-
-            if (uid) {
-                // Check if we should show this region
-                var shouldShow = !showOnlySelected || selectedRegions.indexOf(uid) >= 0
-
-                if (shouldShow && alertStatus[uid]) {
-                    var status = alertStatus[uid]
-                    path.fill = getColorForStatus(status)
-                    path.opacity = 1.0
-                } else if (shouldShow) {
-                    path.fill = colorGreen  // No alert = green
-                    path.opacity = 0.5
-                } else {
-                    path.fill = colorNoData
-                    path.opacity = 0.2  // Dim non-selected regions
+        var best = ""
+        var bestArea = 1e18
+        for (var uid in _bounds) {
+            var b = _bounds[uid]
+            if (vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h) {
+                if (b.area < bestArea) {
+                    bestArea = b.area
+                    best = uid
                 }
             }
         }
-    }
-
-    function updateRegion(uid, status) {
-        alertStatus[uid] = status
-        applyAlertColors()
-    }
-
-    function clearAlerts() {
-        alertStatus = {}
-        applyAlertColors()
-    }
-
-    // Watch for changes in alert status
-    onAlertStatusChanged: {
-        if (svgLoader.status === Loader.Ready) {
-            applyAlertColors()
-        }
+        return best
     }
 }

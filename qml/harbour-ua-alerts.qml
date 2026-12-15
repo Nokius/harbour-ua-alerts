@@ -2,48 +2,52 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Nemo.Configuration 1.0
 import "pages"
-import "js"
+import "cover"
+import "js/SettingsManager.js" as Settings
 
 ApplicationWindow {
     id: appWindow
-    initialPage: MainPage
-    cover: CoverPage
-    allowedOrientations: defaultAllowedOrientations
 
-    // Configuration group for settings
-    ConfigurationGroup {
-        id: settings
-        location: "/harbour/ua-alerts/"
-        
-        // Will be populated with default values
+    initialPage: Component {
+        MainPage {
+            onSummaryChanged: {
+                appWindow.alertCount = count
+                appWindow.highestLevel = level
+                appWindow.topRegionName = region
+            }
+        }
     }
 
-    // Global properties
-    property string apiToken: settings.apiToken || ""
-    property var selectedRegions: settings.selectedRegions || []
-    property bool soundEnabled: settings.soundEnabled !== undefined ? settings.soundEnabled : true
-    property bool backgroundMonitoring: settings.backgroundMonitoring !== undefined ? settings.backgroundMonitoring : true
-    property int pollingInterval: settings.pollingInterval || 60
+    // Data published to the cover
+    property int alertCount: 0
+    property string highestLevel: "none"
+    property string topRegionName: ""
 
-    onApiTokenChanged: {
-        if (apiToken) {
-            console.log("API token configured")
+    // Single settings store, shared with SettingsManager.js
+    ConfigurationGroup {
+        id: config
+        location: "/harbour/ua-alerts/"
+        Component.onCompleted: Settings.setConfig(config)
+    }
+
+    cover: Component {
+        CoverPage {
+            alertCount: appWindow.alertCount
+            highestLevel: appWindow.highestLevel
+            regionName: appWindow.topRegionName
+            onRefreshRequested: appWindow.refreshAlerts()
         }
     }
 
     Component.onCompleted: {
-        console.log("UA-Alert started")
-        // Initialize settings if first launch
-        if (!settings.apiToken) {
-            console.log("First launch - API token not set")
-        }
+        Settings.setConfig(config)
+        console.log("harbour-ua-alerts started")
     }
 
+    // Called by the cover action; forwards to the current page.
     function refreshAlerts() {
-        // Trigger alert refresh from MainPage
-        var mainPage = pageStack.currentPage
-        if (mainPage && mainPage.loadAlerts) {
-            mainPage.loadAlerts()
-        }
+        var page = pageStack.currentPage
+        if (page && page.refresh)
+            page.refresh()
     }
 }

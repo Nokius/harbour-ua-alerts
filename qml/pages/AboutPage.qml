@@ -5,217 +5,152 @@ Page {
     id: aboutPage
     allowedOrientations: defaultAllowedOrientations
 
+    readonly property string version: "0.1.0"
+
     SilicaFlickable {
         anchors.fill: parent
-        contentHeight: column.height
+        contentHeight: col.height + Theme.paddingLarge
 
         VerticalScrollDecorator {}
 
         Column {
-            id: column
+            id: col
             width: parent.width
-            spacing: Theme.paddingLarge
-            padding: Theme.paddingLarge
+            spacing: Theme.paddingMedium
 
             PageHeader {
                 title: qsTr("About UA-Alert")
-            }
-
-            // App logo/icon placeholder
-            Rectangle {
-                width: Theme.itemSizeLarge
-                height: Theme.itemSizeLarge
-                radius: Theme.paddingMedium
-                color: Theme.rgba(Theme.highlightColor, 0.2)
-                anchors.horizontalCenter: parent.horizontalCenter
-
-                Label {
-                    anchors.centerIn: parent
-                    text: "🇺🇦"
-                    font.pixelSize: Theme.fontSizeExtraLarge
-                }
-            }
-
-            // App name and version
-            Label {
-                width: parent.width
-                text: qsTr("UA-Alert")
-                font.pixelSize: Theme.fontSizeExtraLarge
-                font.bold: true
-                horizontalAlignment: Text.AlignHCenter
-                color: Theme.highlightColor
+                description: qsTr("Version %1").arg(aboutPage.version)
             }
 
             Label {
-                width: parent.width
-                text: qsTr("Version 0.1.0")
+                x: Theme.horizontalPageMargin
+                width: parent.width - Theme.horizontalPageMargin * 2
+                text: qsTr("Real-time air raid, drone and missile alerts for Ukraine.")
+                wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 horizontalAlignment: Text.AlignHCenter
-                color: Theme.secondaryColor
             }
 
-            // Description
-            Label {
-                width: parent.width
-                text: qsTr("Real-time air raid alerts for Ukraine")
-                font.pixelSize: Theme.fontSizeMedium
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-            }
-
-            // Important disclaimer
+            // ------------------------------------------------ disclaimer
             Rectangle {
-                width: parent.width
-                height: disclaimerColumn.height + Theme.paddingLarge * 2
-                color: Theme.rgba(Theme.redColor, 0.1)
+                x: Theme.horizontalPageMargin
+                width: parent.width - Theme.horizontalPageMargin * 2
+                height: disclaimer.height + Theme.paddingMedium * 2
                 radius: Theme.paddingSmall
+                color: Qt.rgba(0.898, 0.224, 0.208, 0.15)
 
                 Column {
-                    id: disclaimerColumn
-                    width: parent.width - Theme.paddingLarge * 2
+                    id: disclaimer
+                    width: parent.width - Theme.paddingMedium * 2
                     anchors.centerIn: parent
                     spacing: Theme.paddingSmall
 
                     Label {
                         width: parent.width
-                        text: qsTr("⚠️ IMPORTANT DISCLAIMER")
-                        font.pixelSize: Theme.fontSizeMedium
+                        text: qsTr("Important")
+                        font.pixelSize: Theme.fontSizeSmall
                         font.bold: true
-                        color: Theme.redColor
                         horizontalAlignment: Text.AlignHCenter
+                        color: Theme.primaryColor
                     }
 
                     Label {
                         width: parent.width
-                        text: qsTr("This is a supplementary tool and should NOT be your primary alert system. Always use official alerts and follow local authorities.")
-                        font.pixelSize: Theme.fontSizeSmall
+                        text: qsTr("This is a supplementary tool. It is not an official alert system and must not be your only source. Always follow official Ukrainian alerts, sirens and local authorities.")
                         wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeExtraSmall
                         horizontalAlignment: Text.AlignHCenter
-                        color: Theme.redColor
+                        color: Theme.secondaryColor
                     }
                 }
             }
 
-            // API attribution
+            // ------------------------------------------------ data source
             SectionHeader {
-                text: qsTr("Data Source")
+                text: qsTr("Data sources")
             }
 
             ValueButton {
-                label: qsTr("API Provider")
+                label: qsTr("Alert data")
                 value: "alerts.in.ua"
-                description: qsTr("Powered by alerts.in.ua API")
-                onClicked: Qt.openUrlExternally("https://alerts.in.ua")
+                description: qsTr("Powered by the alerts.in.ua API")
+                onClicked: Qt.openUrlExternally("https://devs.alerts.in.ua/")
             }
 
             ValueButton {
-                label: qsTr("API Documentation")
-                value: "devs.alerts.in.ua"
-                onClicked: Qt.openUrlExternally("https://devs.alerts.in.ua")
-            }
-
-            // Features
-            SectionHeader {
-                text: qsTr("Features")
-            }
-
-            Label {
-                width: parent.width
-                text: qsTr("• Real-time alert monitoring\n• Multiple region selection\n• Distinct sounds per alert type\n• Interactive map visualization\n• Background notifications\n• Cover UI integration")
-                font.pixelSize: Theme.fontSizeSmall
-                wrapMode: Text.Wrap
-            }
-
-            // Credits
-            SectionHeader {
-                text: qsTr("Credits")
-            }
-
-            Label {
-                width: parent.width
-                text: qsTr("• alerts.in.ua team - API data\n• Material Icons - Icons\n• SailfishOS community - Platform")
-                font.pixelSize: Theme.fontSizeSmall
-                wrapMode: Text.Wrap
-            }
-
-            // Sound Attribution
-            SectionHeader {
-                text: qsTr("Sound Attribution")
+                label: qsTr("Boundary data")
+                value: "geoBoundaries / OSM"
+                description: qsTr("Oblast outlines, ODbL 1.0")
+                onClicked: Qt.openUrlExternally("https://www.geoboundaries.org/")
             }
 
             ValueButton {
-                label: qsTr("Alert Sounds")
-                value: qsTr("Freesound.org (CC0)")
-                description: qsTr("by deleted_user_2906614")
-                onClicked: Qt.openUrlExternally("https://freesound.org/people/deleted_user_2906614/sounds/263621/")
+                label: qsTr("Alert sound")
+                value: "Freesound #263621"
+                description: qsTr("\"%1\" by deleted_user_2906614, CC0 1.0").arg("Permission to panic")
+                onClicked: Qt.openUrlExternally(
+                    "https://freesound.org/people/deleted_user_2906614/sounds/263621/")
             }
 
-            // Links
+            // ------------------------------------------------ security
+            SectionHeader {
+                text: qsTr("Your API token")
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: col.width - Theme.horizontalPageMargin * 2
+                text: qsTr("The token is stored obfuscated on this device and is sent only to api.alerts.in.ua. It is never logged or shared. Never share your token with anyone.")
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+            }
+
+            // ------------------------------------------------ links
             SectionHeader {
                 text: qsTr("Links")
             }
 
             ValueButton {
-                label: qsTr("Source Code")
+                label: qsTr("Source code")
                 value: "GitHub"
-                description: qsTr("View on GitHub")
-                onClicked: Qt.openUrlExternally("https://github.com/ua-alert")
+                onClicked: Qt.openUrlExternally("https://github.com/Nokius/harbour-ua-alerts")
             }
 
             ValueButton {
-                label: qsTr("Report Issue")
+                label: qsTr("Report an issue")
                 value: "GitHub Issues"
-                onClicked: Qt.openUrlExternally("https://github.com/ua-alert/issues")
+                onClicked: Qt.openUrlExternally("https://github.com/Nokius/harbour-ua-alerts/issues")
             }
 
-            // Legal
+            ValueButton {
+                label: qsTr("Support alerts.in.ua")
+                value: qsTr("Donate")
+                onClicked: Qt.openUrlExternally("https://alerts.in.ua/")
+            }
+
+            // ------------------------------------------------ legal
             SectionHeader {
                 text: qsTr("Legal")
             }
 
             ValueButton {
                 label: qsTr("License")
-                value: "MIT License"
-                onClicked: showLicense()
+                value: "MIT"
+                onClicked: pageStack.push(Qt.resolvedUrl("LicensePage.qml"))
             }
 
             ValueButton {
                 label: qsTr("Privacy")
-                value: qsTr("No tracking, no data collection")
-                onClicked: showPrivacy()
+                value: qsTr("No tracking")
+                onClicked: pageStack.push(Qt.resolvedUrl("PrivacyPage.qml"))
             }
 
-            // Support
-            SectionHeader {
-                text: qsTr("Support")
-            }
-
-            Label {
-                width: parent.width
-                text: qsTr("This is a community project. Support alerts.in.ua to keep the API running.")
-                font.pixelSize: Theme.fontSizeSmall
-                wrapMode: Text.Wrap
-            }
-
-            Button {
-                text: qsTr("Support alerts.in.ua")
-                width: parent.width
-                onClicked: Qt.openUrlExternally("https://alerts.in.ua/support")
-            }
-
-            // Spacer
             Item {
                 width: 1
-                height: Theme.paddingXXLarge * 2
+                height: Theme.paddingLarge
             }
         }
-    }
-
-    function showLicense() {
-        pageStack.push(Qt.resolvedUrl("LicensePage.qml"))
-    }
-
-    function showPrivacy() {
-        pageStack.push(Qt.resolvedUrl("PrivacyPage.qml"))
     }
 }

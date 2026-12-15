@@ -4,92 +4,83 @@ import Sailfish.Silica 1.0
 CoverBackground {
     id: cover
 
-    // Properties to hold alert data
+    // Set from the application window (see harbour-ua-alerts.qml)
     property int alertCount: 0
-    property string highestLevel: "none"  // none, partial, yellow, red
+    property string highestLevel: "none"      // none / partial / yellow / red
+    property string regionName: ""
+
+    signal refreshRequested()
 
     Column {
         anchors.fill: parent
         anchors.margins: Theme.paddingMedium
         spacing: Theme.paddingSmall
 
-        // App name
         Label {
             text: "UA-Alert"
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: Theme.fontSizeExtraSmall
             font.bold: true
             color: Theme.primaryColor
         }
 
-        // Alert status
         Rectangle {
             width: parent.width
-            height: alertCountLabel.height + Theme.paddingSmall * 2
-            color: getCoverColor()
+            height: statusLabel.height + Theme.paddingMedium
             radius: Theme.paddingSmall
+            color: {
+                switch (cover.highestLevel) {
+                case "red":     return Qt.rgba(0.898, 0.224, 0.208, 0.35)
+                case "yellow":  return Qt.rgba(0.992, 0.847, 0.208, 0.35)
+                case "partial": return Qt.rgba(0.984, 0.549, 0.0, 0.35)
+                default:        return Qt.rgba(0.263, 0.627, 0.278, 0.28)
+                }
+            }
 
             Label {
-                id: alertCountLabel
+                id: statusLabel
                 anchors.centerIn: parent
-                text: alertCount > 0 ? 
-                    qsTr("%1 Active Alerts").arg(alertCount) : 
-                    qsTr("No Alerts")
-                font.pixelSize: Theme.fontSizeMedium
+                width: parent.width - Theme.paddingSmall
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: {
+                    switch (cover.highestLevel) {
+                    case "red":     return qsTr("RED ALERT")
+                    case "yellow":  return qsTr("Yellow alert")
+                    case "partial": return qsTr("Partial alert")
+                    default:        return qsTr("All clear")
+                    }
+                }
+                font.pixelSize: Theme.fontSizeSmall
                 font.bold: true
                 color: Theme.primaryColor
-                horizontalAlignment: Text.AlignHCenter
             }
         }
 
-        // Show active regions if any alerts
-        Column {
+        Label {
             width: parent.width
-            spacing: Theme.paddingSmall / 2
-            visible: alertCount > 0
-
-            // This would be populated with actual alert data
-            Label {
-                width: parent.width
-                text: highestLevel === "red" ? 
-                    qsTr("⚠️ Red alerts active") : 
-                    qsTr("⚡ Alerts in your regions")
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.secondaryColor
-                wrapMode: Text.Wrap
-            }
+            visible: cover.alertCount > 0
+            text: qsTr("%n alert(s)", "", cover.alertCount)
+            font.pixelSize: Theme.fontSizeExtraSmall
+            color: Theme.secondaryColor
+            maximumLineCount: 1
+            elide: Text.ElideRight
         }
 
-        // Empty state
-        Column {
-            anchors.centerIn: parent
-            spacing: Theme.paddingSmall
-            visible: alertCount === 0
-
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "✓"
-                font.pixelSize: Theme.fontSizeExtraLarge
-                color: Theme.greenColor
-            }
-
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("All Clear")
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.secondaryColor
-            }
+        Label {
+            width: parent.width
+            visible: cover.regionName !== ""
+            text: cover.regionName
+            font.pixelSize: Theme.fontSizeExtraSmall
+            color: Theme.secondaryColor
+            maximumLineCount: 1
+            elide: Text.ElideRight
         }
     }
 
-    function getCoverColor() {
-        if (alertCount === 0) {
-            return Theme.rgba(Theme.greenColor, 0.2)
-        } else if (highestLevel === "red") {
-            return Theme.rgba(Theme.redColor, 0.3)
-        } else if (highestLevel === "yellow") {
-            return Theme.rgba(Theme.yellowColor, 0.3)
-        } else {
-            return Theme.rgba(Theme.highlightColor, 0.2)
+    CoverActionList {
+        CoverAction {
+            iconSource: "image://theme/icon-cover-refresh"
+            onTriggered: cover.refreshRequested()
         }
     }
 }

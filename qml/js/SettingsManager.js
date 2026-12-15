@@ -1,243 +1,137 @@
 .pragma library
 .import "TokenManager.js" as TokenManager
 
-var SETTINGS_LOCATION = "/harbour/ua-alerts"
-
-/**
- * Save API token securely
+/*
+ * SettingsManager.js - persistent settings
+ *
+ * The ConfigurationGroup instance is owned by the root QML document and
+ * handed over with setConfig(), because a QML type cannot be constructed
+ * from a plain JS library.
  */
+
+var SETTINGS_LOCATION = "/harbour/ua-alerts/"
+var _config = null
+
+function setConfig(group) {
+    _config = group
+}
+
+function _cfg() {
+    if (_config)
+        return _config
+    // Fallback: create one detached group (only used if setConfig() was
+    // never called, e.g. from a test harness).
+    _config = Qt.createQmlObject(
+        'import Nemo.Configuration 1.0\nConfigurationGroup { location: "'
+        + SETTINGS_LOCATION + '" }', null, "SettingsManager")
+    return _config
+}
+
+// ------------------------------------------------------------------ token
 function saveToken(token) {
     if (!token || token.length === 0) {
-        console.log("Settings: Clearing token")
-        var settings = Qt.createQmlObject(`
-            import Nemo.Configuration 1.0
-            ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-        `, Qt.application)
-        settings.apiToken = ""
+        _cfg().apiToken = ""
         return true
     }
-    
-    // Validate token format (basic check)
-    if (!isValidTokenFormat(token)) {
-        console.log("Settings: Invalid token format")
+    if (!isValidTokenFormat(token))
         return false
-    }
-    
-    // Obfuscate before storing
-    var obfuscated = TokenManager.obfuscateToken(token)
-    
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    settings.apiToken = obfuscated
-    console.log("Settings: Token saved successfully")
+    _cfg().apiToken = TokenManager.obfuscateToken(token)
     return true
 }
 
-/**
- * Load API token
- */
 function loadToken() {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    
-    var obfuscated = settings.apiToken || ""
-    if (!obfuscated) {
+    var obfuscated = _cfg().apiToken || ""
+    if (obfuscated === "")
         return ""
-    }
-    
     return TokenManager.deobfuscateToken(obfuscated)
 }
 
-/**
- * Check if valid token exists
- */
 function hasValidToken() {
-    var token = loadToken()
-    return token && token.length > 0
+    var t = loadToken()
+    return t.length > 0
 }
 
-/**
- * Save selected regions
- */
-function saveSelectedRegions(regions) {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    
-    // Convert array to comma-separated string for storage
-    settings.selectedRegions = regions.join(",")
-    console.log("Settings: Saved " + regions.length + " regions")
-}
-
-/**
- * Load selected regions
- */
-function loadSelectedRegions() {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    
-    var regionsStr = settings.selectedRegions || ""
-    if (!regionsStr) {
-        // Default: all oblasts
-        return getAllOblastUids()
-    }
-    
-    return regionsStr.split(",")
-}
-
-/**
- * Save sound settings
- */
-function saveSoundSettings(enabled, volume) {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    
-    settings.soundEnabled = enabled
-    settings.masterVolume = volume
-}
-
-/**
- * Load sound enabled setting
- */
-function isSoundEnabled() {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    return settings.soundEnabled !== false
-}
-
-/**
- * Load master volume
- */
-function getMasterVolume() {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    return settings.masterVolume !== undefined ? settings.masterVolume : 0.8
-}
-
-/**
- * Save notification settings
- */
-function saveNotificationSettings(enabled, vibration) {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    
-    settings.notificationsEnabled = enabled
-    settings.vibrationEnabled = vibration
-}
-
-/**
- * Load notification enabled setting
- */
-function isNotificationEnabled() {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    return settings.notificationsEnabled !== false
-}
-
-/**
- * Save polling interval (in seconds)
- */
-function savePollingInterval(seconds) {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    settings.pollingInterval = seconds
-}
-
-/**
- * Load polling interval
- */
-function getPollingInterval() {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    return settings.pollingInterval || 60
-}
-
-/**
- * Save background monitoring setting
- */
-function saveBackgroundMonitoring(enabled) {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    settings.backgroundMonitoring = enabled
-}
-
-/**
- * Load background monitoring setting
- */
-function isBackgroundMonitoringEnabled() {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    return settings.backgroundMonitoring !== false
-}
-
-/**
- * Validate token format (basic)
- */
 function isValidTokenFormat(token) {
-    if (!token || token.length < 10) {
+    if (!token || token.length < 10)
         return false
-    }
-    // Alphanumeric, dash, underscore
-    var validPattern = /^[a-zA-Z0-9_-]+$/
-    return validPattern.test(token)
+    return /^[A-Za-z0-9_-]+$/.test(token)
 }
 
-/**
- * Get all oblast UIDs (default selection)
- */
+// ----------------------------------------------------------------- regions
+function saveSelectedRegions(regions) {
+    _cfg().selectedRegions = regions.join(",")
+}
+
+function loadSelectedRegions() {
+    var raw = _cfg().selectedRegions || ""
+    if (raw === "")
+        return getAllOblastUids()
+    var parts = raw.split(",")
+    var out = []
+    for (var i = 0; i < parts.length; ++i)
+        if (parts[i] !== "")
+            out.push(parts[i])
+    return out
+}
+
 function getAllOblastUids() {
+    // 3..31 with 6 and 7 unused by alerts.in.ua
     var uids = []
-    for (var i = 3; i <= 31; i++) {
-        if (i !== 6 && i !== 7) {  // Skip non-existent UIDs
+    for (var i = 3; i <= 31; ++i)
+        if (i !== 6 && i !== 7)
             uids.push(String(i))
-        }
-    }
     return uids
 }
 
-/**
- * Reset all settings to defaults
- */
+// ------------------------------------------------------------------ sound
+function saveSoundSettings(enabled, volume) {
+    _cfg().soundEnabled = enabled
+    _cfg().masterVolume = volume
+}
+
+function isSoundEnabled() {
+    var v = _cfg().soundEnabled
+    return v === undefined ? true : v
+}
+
+function getMasterVolume() {
+    var v = _cfg().masterVolume
+    return v === undefined ? 0.8 : v
+}
+
+// ----------------------------------------------------------- notifications
+function saveNotificationSettings(enabled, vibration) {
+    _cfg().notificationsEnabled = enabled
+    _cfg().vibrationEnabled = vibration
+}
+
+function isNotificationEnabled() {
+    var v = _cfg().notificationsEnabled
+    return v === undefined ? true : v
+}
+
+function isVibrationEnabled() {
+    var v = _cfg().vibrationEnabled
+    return v === undefined ? true : v
+}
+
+// --------------------------------------------------------------- polling
+function savePollingInterval(seconds) {
+    _cfg().pollingInterval = seconds
+}
+
+function getPollingInterval() {
+    var v = _cfg().pollingInterval
+    return v === undefined ? 60 : v
+}
+
 function resetAllSettings() {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${SETTINGS_LOCATION}" }
-    `, Qt.application)
-    
-    // Clear all properties
-    settings.apiToken = ""
-    settings.selectedRegions = ""
-    settings.soundEnabled = true
-    settings.masterVolume = 0.8
-    settings.notificationsEnabled = true
-    settings.vibrationEnabled = true
-    settings.pollingInterval = 60
-    settings.backgroundMonitoring = true
-    
-    console.log("Settings: All settings reset to defaults")
+    var c = _cfg()
+    c.apiToken = ""
+    c.selectedRegions = ""
+    c.soundEnabled = true
+    c.masterVolume = 0.8
+    c.notificationsEnabled = true
+    c.vibrationEnabled = true
+    c.pollingInterval = 60
 }

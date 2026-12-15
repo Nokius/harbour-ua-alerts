@@ -82,3 +82,10 @@ resources/map_data/*.pbf
 # Local development
 local_settings.py
 dev_settings.py
+
+# OBS / packaging output
+*.tar.bz2
+*.tar.gz
+*.spec.bak
+_service:*
+_service

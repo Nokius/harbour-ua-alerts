@@ -1,4 +1,0 @@
-#!/bin/bash
-
-# Simple launcher script for harbour-ua-alerts
-exec /usr/bin/sailfish-qml harbour-ua-alerts

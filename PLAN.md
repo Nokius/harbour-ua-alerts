@@ -77,7 +77,7 @@ Native SailfishOS application providing real-time air raid, missile, and drone a
   - Nemo Configuration (DConf) for settings
   - SQLite for local data
 - **Audio**: PulseAudio/ALSA via QML Multimedia
-- **Maps**: Custom QML map component with SVG regions
+- **Maps**: `Canvas` rendering of projected geoBoundaries polygons (Qt 5.6 compatible)
 - **Notifications**: Nemo Notifications QML Plugin
 
 ### 2.2 Harbour Compliance
@@ -103,9 +103,77 @@ Native SailfishOS application providing real-time air raid, missile, and drone a
 - ❌ No hardware access beyond allowed
 - ❌ All external connections must use allowed APIs
 
-### 2.3 Project Structure (Harbour Standard)
+### 2.3 Project Structure (as implemented)
 
 ```
+harbour-ua-alerts/
+├── harbour-ua-alerts.pro          # qmake project, CONFIG += sailfishapp_qml
+├── harbour-ua-alerts.yaml         # OBS build description
+├── harbour-ua-alerts.desktop      # Desktop entry
+├── icons/
+│   ├── 86x86/harbour-ua-alerts.png
+│   ├── 108x108/harbour-ua-alerts.png
+│   ├── 128x128/harbour-ua-alerts.png
+│   ├── 172x172/harbour-ua-alerts.png
+│   └── harbour-ua-alerts.svg      # source artwork
+├── qml/
+│   ├── harbour-ua-alerts.qml      # ApplicationWindow, ConfigurationGroup, cover wiring
+│   ├── cover/CoverPage.qml        # Cover: current alert level
+│   ├── pages/
+│   │   ├── MainPage.qml           # Map + active alerts + polling timer
+│   │   ├── RegionSelectPage.qml   # Multi-select with search
+│   │   ├── RegionDetailsPage.qml  # Single region
+│   │   ├── SettingsPage.qml       # Token, notifications, interval
+│   │   ├── SoundSettingsPage.qml  # Volume + per-slot sound test
+│   │   ├── AboutPage.qml          # Attribution and disclaimer
+│   │   ├── LicensePage.qml
+│   │   └── PrivacyPage.qml
+│   ├── components/
+│   │   ├── UkraineMap.qml         # Canvas-drawn oblast map
+│   │   ├── AlertItem.qml
+│   │   ├── AlertBanner.qml
+│   │   ├── AlertSound.qml         # owns the Audio object
+│   │   └── AlertNotifier.qml      # owns the Notification object
+│   └── js/
+│       ├── API.js                 # alerts.in.ua client + region table
+│       ├── SettingsManager.js     # DConf-backed settings
+│       ├── TokenManager.js        # obfuscation + local Base64
+│       ├── Colors.js              # status palette
+│       └── UkraineRegions.js      # GENERATED polygon data (ODbL)
+├── sounds/
+│   ├── air_raid.wav               # installed to /usr/share/harbour-ua-alerts/sounds
+│   ├── drone.wav
+│   ├── missile.wav
+│   ├── artillery.wav
+│   ├── notification.wav
+│   ├── alert_original.flac        # source recording (CC0)
+│   ├── convert_sounds.sh
+│   ├── ATTRIBUTION.md
+│   └── README.md
+├── rpm/
+│   ├── harbour-ua-alerts.spec     # one BuildRequires per line
+│   └── harbour-ua-alerts.changes
+├── tools/
+│   ├── gen_map.py                 # GeoJSON -> qml/js/UkraineRegions.js
+│   ├── check_qml.py               # structural QML checks
+│   └── alerts_client.py           # reference Python client (not shipped)
+├── BUILD_REPORT.md                # build failure analysis + code audit
+├── .gitignore
+├── README.md
+├── PLAN.md
+├── API_REFERENCE.md
+├── SECURITY_PLAN.md
+├── ALERT_SOUND_ARCHITECTURE.md
+├── DEPLOYMENT.md
+├── ASSETS_NEEDED.md
+├── CHANGELOG.md
+├── LICENSE
+└── DISCLAIMER.md
+```
+
+Removed during the 0.1.0 cleanup: the C++ entry point (QML-only app), the
+hand-written `launcher` script (`sailfishapp_qml` generates it), the Wikimedia
+SVG map (unusable for per-region colouring), and `resources/` (no `.qrc`).
 harbour-ua-alerts/
 ├── harbour-ua-alerts.pro          # Main .pro file
 ├── harbour-ua-alerts.yaml         # OBS build spec

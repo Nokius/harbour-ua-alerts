@@ -2,10 +2,7 @@
 Type=Application
 X-Nemo-Application-Type=no-invoker
 Name=UA-Alert
-Name[uk]=UA-Alert
-Name[ru]=UA-Alert
-Exec=harbour-ua-alerts
+Name[uk]=UA-Тривога
 Icon=harbour-ua-alerts
-X-Nemo-Orientation=Portrait
-# TRANSLATOR #
-Keywords=air raid;alerts;ukraine;warning;
+Exec=harbour-ua-alerts
+Keywords=air raid;alerts;ukraine;warning;alert;

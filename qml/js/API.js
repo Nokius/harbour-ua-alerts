@@ -201,3 +201,44 @@ function statusToLevel(status) {
         default: return 'unknown'
     }
 }
+
+/**
+ * Full region table (uid, Ukrainian name, English name).
+ * Used by the region picker and the map legend.
+ */
+function getAllRegions() {
+    var rows = [
+        ["3",  "Хмельницька область",      "Khmelnytskyi"],
+        ["4",  "Вінницька область",        "Vinnytsia"],
+        ["5",  "Рівненська область",       "Rivne"],
+        ["8",  "Волинська область",        "Volyn"],
+        ["9",  "Дніпропетровська область", "Dnipropetrovsk"],
+        ["10", "Житомирська область",      "Zhytomyr"],
+        ["11", "Закарпатська область",     "Zakarpattia"],
+        ["12", "Запорізька область",       "Zaporizhzhia"],
+        ["13", "Івано-Франківська область","Ivano-Frankivsk"],
+        ["14", "Київська область",         "Kyiv Oblast"],
+        ["15", "Кіровоградська область",   "Kirovohrad"],
+        ["16", "Луганська область",        "Luhansk"],
+        ["17", "Миколаївська область",     "Mykolaiv"],
+        ["18", "Одеська область",          "Odesa"],
+        ["19", "Полтавська область",       "Poltava"],
+        ["20", "Сумська область",          "Sumy"],
+        ["21", "Тернопільська область",    "Ternopil"],
+        ["22", "Харківська область",       "Kharkiv"],
+        ["23", "Херсонська область",       "Kherson"],
+        ["24", "Черкаська область",        "Cherkasy"],
+        ["25", "Чернігівська область",     "Chernihiv"],
+        ["26", "Чернівецька область",      "Chernivtsi"],
+        ["27", "Львівська область",        "Lviv"],
+        ["28", "Донецька область",         "Donetsk"],
+        ["29", "Автономна Республіка Крим","Crimea"],
+        ["30", "м. Севастополь",           "Sevastopol"],
+        ["31", "м. Київ",                  "Kyiv"]
+    ]
+    var out = []
+    for (var i = 0; i < rows.length; ++i) {
+        out.push({ uid: rows[i][0], name: rows[i][1], nameEn: rows[i][2] })
+    }
+    return out
+}
