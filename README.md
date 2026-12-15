@@ -43,6 +43,10 @@ detailed API and is planned for a later release.
 - API token from alerts.in.ua (free, register at https://devs.alerts.in.ua/)
 - Internet connection for real-time updates
 
+The app also has a slot for a bundled fallback token (stored obfuscated). It
+is currently a placeholder, so for now each user enters their own token in
+Settings; the slot activates once a value is supplied.
+
 ## Installation
 
 ### From Harbour/Jolla Store (Recommended)
@@ -73,18 +77,17 @@ pkcon install harbour-ua-alerts
 
 ### First Launch
 
-1. Open application
-2. Go to Settings → API Configuration
-3. Enter your API token from alerts.in.ua
-4. Select regions you want to monitor
-5. Configure sound preferences
+1. Open the application
+2. Go to Settings → API access and enter your alerts.in.ua API token
+3. Select the regions you want to monitor (Settings → Regions)
+4. Configure sound and notification preferences
 
-### Getting API Token
+### Getting an API Token
 
 1. Visit https://devs.alerts.in.ua/
 2. Register for API access
-3. Request API token via email (api@alerts.in.ua)
-4. Enter token in app settings
+3. Request an API token via email (api@alerts.in.ua)
+4. Enter the token in the app settings
 
 ## Usage
 

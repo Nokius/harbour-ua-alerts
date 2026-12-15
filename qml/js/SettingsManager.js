@@ -19,6 +19,20 @@
 var SETTINGS_LOCATION = "/harbour/ua-alerts"
 var _config = null
 
+// Bundled fallback token (OBFUSCATED form), so the app can work out of the
+// box once a real value is provided. loadToken() uses the user's own token
+// first and only falls back to this when none is stored. The value is the
+// output of TokenManager.obfuscateToken(), so plaintext never appears in the
+// source. It is currently a PLACEHOLDER, so hasBundledToken() is false and
+// the app requires the user to enter a token (Settings -> API access).
+var BUNDLED_TOKEN_OBFUSCATED = "__BUNDLED_TOKEN__"
+
+// True once a real (non-placeholder) bundled token has been provided.
+function hasBundledToken() {
+    return BUNDLED_TOKEN_OBFUSCATED !== "" &&
+           BUNDLED_TOKEN_OBFUSCATED !== "__BUNDLED_TOKEN__"
+}
+
 function setConfig(group) {
     _config = group
 }
@@ -57,9 +71,13 @@ function saveToken(token) {
 
 function loadToken() {
     var obfuscated = _get("apiToken", "")
-    if (obfuscated === "")
-        return ""
-    return TokenManager.deobfuscateToken(obfuscated)
+    if (obfuscated !== "")
+        // User-entered token takes priority.
+        return TokenManager.deobfuscateToken(obfuscated)
+    // No user token: fall back to the bundled one, when a real one is set.
+    if (hasBundledToken())
+        return TokenManager.deobfuscateToken(BUNDLED_TOKEN_OBFUSCATED)
+    return ""
 }
 
 function hasValidToken() {

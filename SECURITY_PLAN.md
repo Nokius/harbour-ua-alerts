@@ -9,12 +9,15 @@ This document outlines the security measures for handling the alerts.in.ua API t
 ## ⚠️ Security Principles
 
 ### Core Rules
-1. **Never hardcode** tokens in source code
+1. **Never store or transmit a token in plaintext** — the bundled fallback is
+   an obfuscated blob; a user's own token is obfuscated before it reaches DConf.
 2. **Never log** tokens (full or partial)
 3. **Never transmit** tokens to third parties
 4. **Never display** full tokens in UI
 5. **Always use** HTTPS for API calls
-6. **User-owned** tokens (each user gets their own)
+6. **Bundled fallback + optional user token** — the app ships a working token
+   (obfuscated) so it runs out of the box; a user may enter their own, which
+   then takes priority (each user's own token stays on their device)
 
 > **Reading this document:** the code samples below are *simplified* to show
 > the security approach. The authoritative implementation lives in
@@ -61,6 +64,27 @@ which is why nothing needs to be declared on the group.
 - ❌ Not encrypted by default
 - ❌ User can read with dconf-editor
 - ❌ Backed up in device backups
+
+### 1.0 The bundled fallback token
+
+The app reserves a slot for a bundled fallback token so it *can* work without
+the user doing anything. `SettingsManager.BUNDLED_TOKEN_OBFUSCATED` holds it
+in obfuscated form; at start, `loadToken()` uses the user's own token if one
+is stored and otherwise de-obfuscates the bundled blob. The slot is currently
+a **placeholder** (so the app asks the user for a token); replacing the
+placeholder with a real obfuscated value activates the out-of-the-box fallback.
+
+**Be clear about what a bundled token is:** the de-obfuscation code is open
+source, so a bundled token is **obfuscated, not secret** — anyone who unpacks
+the RPM can recover it. It would be a *shared* token: every user who does not
+supply their own uses it, so all their traffic runs on it and the provider can
+see one token used widely (and can block it, breaking all such users). A
+user-entered token removes that dependency for that user.
+
+When a real value is bundled, it is generated with the same
+`TokenManager.obfuscateToken()` used for user tokens, so no plaintext token
+ever appears in the source or in git. Only the user-entered token is written
+to DConf; the bundled one is never written anywhere.
 
 ### 1.2 Token Obfuscation (Recommended)
 

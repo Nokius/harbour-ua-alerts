@@ -30,6 +30,15 @@ Page {
                 text: qsTr("API access")
             }
 
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - Theme.horizontalPageMargin * 2
+                text: qsTr("Enter your alerts.in.ua API token. It is stored obfuscated on this device and sent only to api.alerts.in.ua. Without a token the app cannot fetch alerts.")
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+            }
+
             TextField {
                 id: tokenField
                 width: parent.width - Theme.horizontalPageMargin * 2

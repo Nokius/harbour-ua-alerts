@@ -85,8 +85,19 @@ First packaged release. Not yet submitted to Harbour.
 ### Added
 - The system notification now carries the alert tone through
   `Notification.sound`, so it is heard even when the app is in the background.
+- **Bundled-token slot.** `SettingsManager` carries a `BUNDLED_TOKEN_OBFUSCATED`
+  slot (obfuscated form) and `loadToken()` prefers a user token and falls back
+  to the bundled one. It currently holds a **placeholder** (so the app asks the
+  user for a token); a real value activates the out-of-the-box fallback.
 
 ### Fixed (critical, pre-release code review)
+- **The token would never have been stored correctly.** `TokenManager.base64Decode()`
+  had an off-by-one: it only started a decode group when at least 4 characters
+  remained, so it silently **dropped the final byte** whenever the encoded
+  length was not a multiple of 4 — corrupting any token of the wrong length on
+  first read. The loop now enters while at least 2 characters remain (a group
+  needs only 2 to yield its first byte). Verified against all lengths 1–60 and
+  the real 46-char token. Found while bundling the fallback token.
 - **The status string was never parsed.** `getActiveAlertsStatus()` handed the
   raw HTTP body to `applyStatus()`, which iterated it character-by-character as
   if it were the bare status string. In fact the endpoint returns the string

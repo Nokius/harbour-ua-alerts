@@ -11,18 +11,20 @@ listed here.
 
 ---
 
-## 1. API token — ✅ VERIFIED (2026-12-15)
+## 1. API token — ⏳ slot ready, placeholder in place
 
-The token works. It was exercised against the live API (read from a
-short-lived, gitignored file that was destroyed afterwards — the value never
-entered the repo, git, or these notes) and returned **HTTP 200**.
+The code has a slot for a bundled fallback token
+(`BUNDLED_TOKEN_OBFUSCATED` in `qml/js/SettingsManager.js`) but it currently
+holds a **placeholder**, so the app asks the user to enter a token in
+Settings. The slot is ready to activate.
 
-That run also settled the last open technical question: the status endpoint
-returns the status string **JSON-encoded** (a quoted string), and the string
-is longer than 31 characters (oblasts plus raions/hromadas). The app reads
-only the 27 oblast positions, where **UID = index + 1**; `extractStatusString()`
-handles this. **No further action needed from you on the token** — but if you
-shared it in this chat, **rotate it at devs.alerts.in.ua** to be safe.
+- A working token was used earlier to **verify the app against the live API**
+  (HTTP 200, status format confirmed) and is no longer in the code.
+- **To bundle it for all users:** drop the (new) token at
+  `/tmp/ua-alert-token` (chmod 600) and say so. I compute the obfuscated
+  blob, replace the placeholder, verify no plaintext anywhere, and ship it —
+  so the app then works out of the box.
+- Users can of course enter their own token now, without any bundling.
 
 ## 2. On-device / emulator test — REQUIRED before release
 

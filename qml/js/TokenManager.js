@@ -43,7 +43,7 @@ function base64Decode(str) {
     var clean = str.replace(/[^A-Za-z0-9+/]/g, "")
     var out = []
     var i = 0
-    while (i + 3 < clean.length + 1 && i < clean.length) {
+    while (i + 1 < clean.length) {
         var c0 = B64.indexOf(clean.charAt(i++))
         var c1 = i < clean.length ? B64.indexOf(clean.charAt(i++)) : -1
         var c2 = i < clean.length ? B64.indexOf(clean.charAt(i++)) : -1
@@ -91,8 +91,3 @@ function deobfuscateToken(obfuscated) {
     }
 }
 
-function isObfuscated(str) {
-    if (!str || str.length === 0)
-        return false
-    return /^[A-Za-z0-9+/]+={0,2}$/.test(str) && str.length > 10
-}
