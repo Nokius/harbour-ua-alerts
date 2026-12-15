@@ -139,7 +139,7 @@ harbour-ua-alerts/
 │       ├── SettingsManager.js     # DConf-backed settings
 │       ├── TokenManager.js        # obfuscation + local Base64
 │       ├── Colors.js              # status palette
-│       └── UkraineRegions.js      # GENERATED polygon data (ODbL)
+│       └── UkraineRegions.js      # GENERATED from the SVG (ODbL)
 ├── sounds/
 │   ├── air_raid.wav               # installed to /usr/share/harbour-ua-alerts/sounds
 │   ├── drone.wav
@@ -153,9 +153,15 @@ harbour-ua-alerts/
 ├── rpm/
 │   ├── harbour-ua-alerts.spec     # one BuildRequires per line
 │   └── harbour-ua-alerts.changes
+├── resources/
+│   └── map/
+│       ├── ukraine.svg            # generated, one <path> per oblast (ODbL)
+│       └── README.md              # SVG contract + regeneration
 ├── tools/
-│   ├── gen_map.py                 # GeoJSON -> qml/js/UkraineRegions.js
+│   ├── gen_svg.py                 # GeoJSON -> resources/map/ukraine.svg
+│   ├── svg_to_qml.py              # SVG -> qml/js/UkraineRegions.js
 │   ├── check_qml.py               # structural QML checks
+│   ├── check_spec.py              # catches empty rpm tags
 │   └── alerts_client.py           # reference Python client (not shipped)
 ├── BUILD_REPORT.md                # build failure analysis + code audit
 ├── .gitignore

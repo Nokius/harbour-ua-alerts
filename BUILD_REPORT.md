@@ -98,8 +98,11 @@ blank or crashing at runtime. Grouped by severity.
     `launcher` shell script.
 * **Map rebuilt** (`qml/components/UkraineMap.qml` + `qml/js/UkraineRegions.js`)
   * The chaotic Wikimedia SVG was abandoned. Region geometry now comes from
-    **geoBoundaries UKR/ADM1** (ODbL, OpenStreetMap-derived), projected and
-    simplified by `tools/gen_map.py` into a 92 KB data module.
+    **geoBoundaries UKR/ADM1** (ODbL, OpenStreetMap-derived) and is turned
+    into a clean SVG (`resources/map/ukraine.svg`, one `<path>` per oblast
+    with `id="region-<uid>"`) by `tools/gen_svg.py`; the runtime data module
+    `qml/js/UkraineRegions.js` is then derived from that SVG by
+    `tools/svg_to_qml.py`, so the asset and the runtime map cannot drift.
   * Rendering is a `Canvas` (`beginPath/moveTo/lineTo/fill`) — supported on
     Qt 5.6, unlike `QtQuick.Shapes` (Qt 5.10+) or SVG DOM access.
   * Tap handling uses per-region bounding boxes (smallest match wins).

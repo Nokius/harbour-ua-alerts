@@ -20,7 +20,11 @@ First packaged release. Not yet submitted to Harbour.
   interval.
 - API token obfuscation (XOR + self-contained Base64) before storage.
 - About, License and Privacy pages with third-party attribution.
-- `tools/gen_map.py` to regenerate the region geometry from geoBoundaries.
+- `resources/map/ukraine.svg`: flat, generated map of the 27 oblasts, one
+  `<path id="region-<uid>">` per region so fills can be set per uid
+  (ODbL 1.0, geoBoundaries/OpenStreetMap).
+- `tools/gen_svg.py` (GeoJSON → SVG) and `tools/svg_to_qml.py`
+  (SVG → runtime polygon module) so the asset and the app cannot drift.
 - `tools/check_qml.py` for structural QML checks.
 
 ### Fixed

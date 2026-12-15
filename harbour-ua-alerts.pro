@@ -15,6 +15,7 @@ DISTFILES += \
     harbour-ua-alerts.desktop \
     rpm/harbour-ua-alerts.spec \
     rpm/harbour-ua-alerts.changes \
+    resources/map/ukraine.svg \
     qml/components/AlertBanner.qml \
     qml/components/AlertItem.qml \
     qml/components/AlertNotifier.qml \

@@ -140,9 +140,20 @@ harbour-ua-alerts/
 ├── sounds/                      # alert WAV files + attribution
 ├── icons/                       # 86 / 108 / 128 / 172 px app icons
 ├── rpm/                         # spec + changes
-├── tools/                       # gen_map.py, check_qml.py
+├── resources/map/ukraine.svg    # canonical colour-able oblast map
+├── tools/                       # gen_svg.py, svg_to_qml.py, check_qml.py
 └── BUILD_REPORT.md              # build failure analysis + code audit
 ```
+
+## Map data
+
+`resources/map/ukraine.svg` is a flat, generated map where every oblast is a
+single `<path>` with `id="region-<uid>"` and `data-uid`, so regions can be
+coloured by uid. It is produced from geoBoundaries boundaries and is the source
+from which the runtime geometry (`qml/js/UkraineRegions.js`) is derived.
+
+See [resources/map/README.md](resources/map/README.md) for the SVG contract,
+the regeneration commands and the licence (ODbL 1.0).
 
 ## Development
 
@@ -250,6 +261,7 @@ See [CHANGELOG.md](CHANGELOG.md) for version history and known bugs.
 - **Alert Sounds**: Freesound.org - deleted_user_2906614 (CC0 License)
   - Source: https://freesound.org/people/deleted_user_2906614/sounds/263621/
 - **Region geometry**: geoBoundaries (UKR/ADM1), ODbL 1.0, derived from OpenStreetMap
+  — see `resources/map/README.md` for the map asset and its regeneration
 - **Icons**: Material Icons (Apache 2.0)
 - **Sounds**: Community contributed / Creative Commons
 - **Original Concept**: alerts.in.ua team
