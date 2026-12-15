@@ -95,6 +95,48 @@ function extractStatusString(raw) {
 }
 
 /**
+ * Map an alerts.in.ua region NAME (Ukrainian) to its alerts.in.ua UID.
+ * Detailed-alert records name their parent via location_oblast, so this is
+ * what ties an alert to one of the 27 mapped oblasts (returns "" if the name
+ * is not one of our oblasts).
+ */
+function getRegionUidByName(name) {
+    if (!name)
+        return ""
+    var n = String(name).replace(/^\s+|\s+$/g, "")
+    var regions = {
+        "Хмельницька область": "3",
+        "Вінницька область": "4",
+        "Рівненська область": "5",
+        "Волинська область": "8",
+        "Дніпропетровська область": "9",
+        "Житомирська область": "10",
+        "Закарпатська область": "11",
+        "Запорізька область": "12",
+        "Івано-Франківська область": "13",
+        "Київська область": "14",
+        "Кіровоградська область": "15",
+        "Луганська область": "16",
+        "Миколаївська область": "17",
+        "Одеська область": "18",
+        "Полтавська область": "19",
+        "Сумська область": "20",
+        "Тернопільська область": "21",
+        "Харківська область": "22",
+        "Херсонська область": "23",
+        "Черкаська область": "24",
+        "Чернігівська область": "25",
+        "Чернівецька область": "26",
+        "Львівська область": "27",
+        "Донецька область": "28",
+        "Автономна Республіка Крим": "29",
+        "м. Севастополь": "30",
+        "м. Київ": "31"
+    }
+    return regions[n] || ""
+}
+
+/**
  * Get region name by UID
  */
 function getRegionName(uid) {
@@ -123,11 +165,94 @@ function getRegionName(uid) {
         "26": "Чернівецька область",
         "27": "Львівська область",
         "28": "Донецька область",
-        "29": "АР Крим",
+        "29": "Автономна Республіка Крим",
         "30": "м. Севастополь",
         "31": "м. Київ"
     }
     return regions[uid] || "Region " + uid
+}
+
+/**
+ * Turn the detailed active alerts into per-oblast status + representative
+ * info.
+ *
+ * WHY the detailed endpoint (not the v2 status string): the v2 string has one
+ * character per location in the API's INTERNAL order (oblasts, raions,
+ * hromadas, cities) — NOT position i = UID i — so it cannot be mapped back to
+ * the 27 oblasts reliably. The detailed records, however, each name their
+ * location AND their parent oblast (location_oblast), so an alert is tied to
+ * its oblast by name; the oblast's status is then the HIGHEST level among the
+ * alerts that belong to it.
+ *
+ * Returns { statusMap: {uid: "R"|"Y"|"P"|"N"},
+ *           alertList: [ { uid, status, typeName, startedAt } ] }
+ * where alertList holds only the active (non-"N") oblasts, red first.
+ */
+function parseDetailedAlerts(alerts) {
+    var rank = { "N": 0, "P": 1, "Y": 2, "R": 3 }
+    var inv  = { 0: "N", 1: "P", 2: "Y", 3: "R" }
+
+    function chFor(level) {
+        if (level === "red")    return "R"
+        if (level === "yellow") return "Y"
+        if (level === "partial")return "P"
+        return "N"
+    }
+
+    var best = {}      // uid -> highest rank seen
+    var info = {}      // uid -> { typeName, startedAt } of the strongest alert
+
+    // The endpoint wraps the array as { alerts: [...], meta: {...} }; accept
+    // either the array or the envelope.
+    var list = []
+    if (alerts)
+        list = Array.isArray(alerts) ? alerts : (alerts.alerts || [])
+    for (var i = 0; i < list.length; ++i) {
+        var a = list[i]
+        if (!a)
+            continue
+        var ch = chFor(a.alert_level)
+        if (ch === "N")
+            continue
+        // Tie the alert to an oblast: its parent name, else its own name.
+        var uid = getRegionUidByName(a.location_oblast)
+        if (!uid)
+            uid = getRegionUidByName(a.location_title)
+        if (!uid)
+            continue
+        var r = rank[ch]
+        if (!(uid in best) || r > best[uid]) {
+            best[uid] = r
+            info[uid] = { typeName: alertTypeName(a.alert_type),
+                          startedAt: a.started_at ? new Date(a.started_at) : null }
+        }
+    }
+
+    var statusMap = {}
+    var out = []
+    for (var u in best) {
+        statusMap[u] = inv[best[u]]
+        out.push({ uid: u,
+                   name: getRegionName(u),
+                   status: statusMap[u],
+                   typeName: info[u].typeName,
+                   startedAt: info[u].startedAt })
+    }
+    // Highest level first (red = 3).
+    out.sort(function (x, y) { return rank[y.status] - rank[x.status] })
+    return { statusMap: statusMap, alertList: out }
+}
+
+/**
+ * Human-readable name for an alerts.in.ua alert_type.
+ */
+function alertTypeName(t) {
+    switch (t) {
+    case "air_raid":           return "Air raid"
+    case "artillery_shelling": return "Artillery shelling"
+    case "urban_fights":       return "Urban fighting"
+    default:                    return t || ""
+    }
 }
 
 /**

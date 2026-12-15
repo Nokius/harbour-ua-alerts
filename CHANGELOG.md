@@ -90,6 +90,22 @@ First packaged release. Not yet submitted to Harbour.
   to the bundled one. It currently holds a **placeholder** (so the app asks the
   user for a token); a real value activates the out-of-the-box fallback.
 
+### Fixed (map / region mismatch)
+- **Alerts showed on the wrong oblasts.** The app read the v2 status string as
+  `position i = region UID i`, but that string has one character per location
+  (oblasts + raions + hromadas + cities) in the API's internal order — not in
+  UID order — so 11 of 27 oblasts were mis-coloured (e.g. Luhansk shown clear
+  while actually red, and several oblasts falsely red).
+- **Now keyed by region, not position.** The main page parses the detailed
+  `/v1/alerts/active.json` endpoint instead: each alert names its parent
+  oblast (`location_oblast`), so an alert is tied to its oblast by name and the
+  oblast's level is the highest among its alerts. Correct by construction —
+  the map can no longer drift from the data. Also fixed the Crimea name in the
+  region table to match the API (`Автономна Республіка Крим`) so its alerts
+  map correctly.
+- The alert list now shows the real threat per region (air raid / artillery
+  shelling / urban fighting) from `alert_type`.
+
 ### Fixed (critical, pre-release code review)
 - **The token would never have been stored correctly.** `TokenManager.base64Decode()`
   had an off-by-one: it only started a decode group when at least 4 characters

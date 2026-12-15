@@ -214,52 +214,31 @@ Page {
         isLoading = true
         lastError = ""
 
-        API.getActiveAlertsStatus(token, function (err, body) {
+        API.getActiveAlertsDetailed(token, function (err, alerts) {
             mainPage.isLoading = false
             if (err) {
                 mainPage.lastError = err.message
                 return
             }
-            mainPage.applyStatus(body)
+            mainPage.applyAlerts(alerts)
         })
     }
 
-    function applyStatus(statusString) {
-        var statuses = {}
-        for (var i = 0; i < statusString.length; ++i) {
-            var uid = String(i + 1)
-            var c = statusString.charAt(i)
-            if (c === " " || c === "")
-                continue
-            statuses[uid] = c
-        }
+    // Build per-oblast status from the detailed alerts. An alert belongs to
+    // the oblast named in location_oblast, so this is keyed by UID and cannot
+    // drift from the map the way the positional v2 string did.
+    function applyAlerts(alerts) {
+        var parsed = API.parseDetailedAlerts(alerts)
+        var statuses = parsed.statusMap
+        var list = parsed.alertList
 
-        var list = []
         var changed = []
-
         for (var n = 0; n < selectedRegions.length; ++n) {
             var rUid = selectedRegions[n]
             var st = statuses[rUid] || "N"
-            if (st !== "N" && st !== " ") {
-                list.push({
-                    uid: rUid,
-                    name: API.getRegionName(rUid),
-                    status: st,
-                    typeName: ""
-                })
-                if (statusMap[rUid] !== st)
-                    changed.push(rUid)
-            } else if (statusMap[rUid] && statusMap[rUid] !== "N") {
-                // alert cleared
+            if (statusMap[rUid] !== st)
                 changed.push(rUid)
-            }
         }
-
-        // sort: red first
-        list.sort(function (a, b) {
-            var rank = { "R": 0, "Y": 1, "P": 2, "N": 3 }
-            return rank[a.status] - rank[b.status]
-        })
 
         statusMap = statuses
         alertList = list
