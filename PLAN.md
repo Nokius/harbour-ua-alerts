@@ -116,6 +116,8 @@ harbour-ua-alerts/
 │   ├── 128x128/harbour-ua-alerts.png
 │   ├── 172x172/harbour-ua-alerts.png
 │   └── harbour-ua-alerts.svg      # source artwork
+├── src/
+│   └── harbour-ua-alerts.cpp      # main(): SailfishApp::application/createView
 ├── qml/
 │   ├── harbour-ua-alerts.qml      # ApplicationWindow, ConfigurationGroup, cover wiring
 │   ├── cover/CoverPage.qml        # Cover: current alert level
@@ -177,8 +179,7 @@ harbour-ua-alerts/
 └── DISCLAIMER.md
 ```
 
-Removed during the 0.1.0 cleanup: the C++ entry point (QML-only app), the
-hand-written `launcher` script (`sailfishapp_qml` generates it), the Wikimedia
+Removed during the 0.1.0 cleanup: the hand-written `launcher` script (`sailfishapp_qml` generates it), the Wikimedia
 SVG map (unusable for per-region colouring), and `resources/` (no `.qrc`).
 harbour-ua-alerts/
 ├── harbour-ua-alerts.pro          # Main .pro file

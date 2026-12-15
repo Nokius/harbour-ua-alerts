@@ -126,7 +126,8 @@ Configure volume per type in Settings → Sounds
 
 ```
 harbour-ua-alerts/
-├── harbour-ua-alerts.pro        # qmake project (QML only)
+├── harbour-ua-alerts.pro        # qmake project (CONFIG += sailfishapp)
+├── src/harbour-ua-alerts.cpp    # main(): SailfishApp::application/createView
 ├── harbour-ua-alerts.yaml       # OBS build description
 ├── harbour-ua-alerts.desktop    # desktop entry
 ├── qml/

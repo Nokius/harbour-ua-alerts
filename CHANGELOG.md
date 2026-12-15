@@ -33,6 +33,10 @@ First packaged release. Not yet submitted to Harbour.
   Rewritten with one tag per line and `pkgconfig(...)` names.
 - **Build:** `.pro` referenced non-existent icon paths and a C++ entry point
   calling the non-existent `sailfishapp_main()`.
+- **Build:** `CONFIG += sailfishapp_qml` sets `TEMPLATE = aux` and installs no
+  executable, so `%files` failed on `/usr/bin/harbour-ua-alerts`. Switched to
+  `CONFIG += sailfishapp` with a real `SailfishApp::application()` /
+  `createView()` entry point.
 - **Build:** `%setup -n %{name}` did not match the tarball top directory.
 - **QML:** `cover:` was not a `Component` and `cover/` was never imported.
 - **QML:** replaced non-existent types `SearchBox`, `SortFilterModel`,
