@@ -30,16 +30,16 @@ function getActiveAlertsStatus(token, callback) {
     var url = BASE_URL + "/v2/iot/active_air_raid_alerts.json"
     
     xhr.open("GET", url)
-    
+
     var headers = getAuthHeaders(token)
     for (var header in headers) {
         xhr.setRequestHeader(header, headers[header])
     }
-    
+
     xhr.onreadystatechange = function() {
         if (xhr.readyState === XMLHttpRequest.DONE) {
             if (xhr.status === 200) {
-                callback(null, xhr.responseText)
+                callback(null, extractStatusString(xhr.responseText))
             } else if (xhr.status === 401) {
                 callback(new Error("Invalid API token (401)"), null)
             } else {
@@ -47,74 +47,47 @@ function getActiveAlertsStatus(token, callback) {
             }
         }
     }
-    
+
     xhr.onerror = function() {
         callback(new Error("Network error"), null)
     }
-    
+
     xhr.send()
 }
 
-/**
- * Get detailed active alerts
- * Returns: Array of alert objects
+/*
+ * The status endpoint does not return the bare status string: it wraps it in
+ * a JSON envelope (see tools/alerts_client.py, which reads data.data). The
+ * shape has not been observable without a token, so accept it if the body is
+ * already a bare "NNN..." string and otherwise extract the string field.
+ * Returns "" if nothing could be extracted.
  */
-function getActiveAlertsDetailed(token, callback) {
-    var xhr = new XMLHttpRequest()
-    var url = BASE_URL + "/v1/alerts/active.json"
-    
-    xhr.open("GET", url)
-    
-    var headers = getAuthHeaders(token)
-    for (var header in headers) {
-        xhr.setRequestHeader(header, headers[header])
+function extractStatusString(raw) {
+    if (raw === null || raw === undefined)
+        return ""
+    var text = String(raw).replace(/^\s+|\s+$/g, "")
+    // A bare status string is only made up of status characters / whitespace.
+    if (text !== "" && /^[\sRYPSNA]*$/.test(text))
+        return text
+    try {
+        var data = JSON.parse(text)
+        if (data === null || data === undefined)
+            return ""
+        if (typeof data === "string")
+            return data
+        // The documented field is "data"; accept the obvious fallbacks too.
+        var candidate = data.data
+        if (typeof candidate !== "string")
+            candidate = data.status !== undefined ? data.status : data.result
+        if (typeof candidate === "string")
+            return candidate
+        if (candidate !== null && typeof candidate === "object" &&
+                typeof candidate.data === "string")
+            return candidate.data
+        return ""
+    } catch (e) {
+        return ""
     }
-    
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState === XMLHttpRequest.DONE) {
-            if (xhr.status === 200) {
-                try {
-                    var data = JSON.parse(xhr.responseText)
-                    callback(null, data)
-                } catch (e) {
-                    callback(new Error("JSON parse error"), null)
-                }
-            } else if (xhr.status === 401) {
-                callback(new Error("Invalid API token (401)"), null)
-            } else {
-                callback(new Error("API error: " + xhr.status), null)
-            }
-        }
-    }
-    
-    xhr.onerror = function() {
-        callback(new Error("Network error"), null)
-    }
-    
-    xhr.send()
-}
-
-/**
- * Parse status string into region alerts
- */
-function parseStatusString(statusString, selectedRegions) {
-    var alerts = []
-    
-    for (var i = 0; i < statusString.length; i++) {
-        var uid = String(i + 1)
-        var status = statusString.charAt(i)
-        
-        // Only include selected regions with active alerts
-        if (selectedRegions.indexOf(uid) >= 0 && status !== 'N' && status !== ' ') {
-            alerts.push({
-                uid: uid,
-                status: status,
-                level: status === 'R' ? 'red' : (status === 'Y' ? 'yellow' : 'partial')
-            })
-        }
-    }
-    
-    return alerts
 }
 
 /**
@@ -151,55 +124,6 @@ function getRegionName(uid) {
         "31": "м. Київ"
     }
     return regions[uid] || "Region " + uid
-}
-
-/**
- * Get region name in English
- */
-function getRegionNameEn(uid) {
-    var regions = {
-        "3": "Khmelnytskyi",
-        "4": "Vinnytsia",
-        "5": "Rivne",
-        "8": "Volyn",
-        "9": "Dnipropetrovsk",
-        "10": "Zhytomyr",
-        "11": "Zakarpattia",
-        "12": "Zaporizhzhia",
-        "13": "Ivano-Frankivsk",
-        "14": "Kyiv Oblast",
-        "15": "Kirovohrad",
-        "16": "Luhansk",
-        "17": "Mykolaiv",
-        "18": "Odesa",
-        "19": "Poltava",
-        "20": "Sumy",
-        "21": "Ternopil",
-        "22": "Kharkiv",
-        "23": "Kherson",
-        "24": "Cherkasy",
-        "25": "Chernihiv",
-        "26": "Chernivtsi",
-        "27": "Lviv",
-        "28": "Donetsk",
-        "29": "Crimea",
-        "30": "Sevastopol",
-        "31": "Kyiv"
-    }
-    return regions[uid] || "Region " + uid
-}
-
-/**
- * Map status character to alert level
- */
-function statusToLevel(status) {
-    switch (status) {
-        case 'R': return 'red'
-        case 'Y': return 'yellow'
-        case 'P': return 'partial'
-        case 'N': return 'none'
-        default: return 'unknown'
-    }
 }
 
 /**

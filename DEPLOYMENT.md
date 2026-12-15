@@ -24,25 +24,19 @@
 ## 🚀 Quick Start
 
 ```bash
-# 1. Convert sounds (requires ffmpeg)
+# 1. Convert the sound (requires ffmpeg) - see below
 cd sounds/
-sudo apt install ffmpeg  # If not installed
 ./convert_sounds.sh
 
-# 2. Convert icons (requires ImageMagick) - replaces the 1x1 placeholders
+# 2. Commit and push to GitHub
 cd ..
-for s in 86x86 108x108 128x128 172x172; do
-  convert -background none icons/harbour-ua-alerts.svg \
-          -resize ${s%%x*}x${s##*x} icons/$s/harbour-ua-alerts.png
-done
-
-# 3. Commit and push to GitHub
 git add .
 git commit -m "Initial commit - harbour-ua-alerts v0.1.0"
 git push origin main
 
-# 4. Build with OBS
+# 3. Build with OBS
 # Visit: https://build.merproject.org/
+```
 # Create project and upload sources
 
 # 5. Test on emulator/device
@@ -57,8 +51,7 @@ git push origin main
 - SailfishOS SDK (latest version)
 - Qt Creator / Sailfish IDE
 - Git
-- ffmpeg (for sound conversion)
-- ImageMagick (for icon conversion)
+- ffmpeg (optional, only if you regenerate `sounds/alert.wav` from the FLAC)
 
 ### For Building
 - OBS (Open Build Service) account
@@ -101,35 +94,21 @@ file alert.wav
 
 ---
 
-## 🎨 Icon Conversion
+## 🎨 Icons
 
-### Using ImageMagick
+The launcher/cover icons are **already generated and committed** to the repo:
+`icons/{86,108,128,172}/harbour-ua-alerts.png`, produced from the map geometry
+by `tools/gen_icons.py` (a self-contained Python PNG writer, no ImageMagick
+needed). `icons/harbour-ua-alerts.svg` holds the vector source.
+
+If you redesign the artwork, regenerate the PNGs with:
+
 ```bash
-cd harbour-ua-alerts/
-
-
-# Convert SVG to PNG (86, 108, 128 and 172 px)
-for s in 86 108 128 172; do
-  convert -background none icons/harbour-ua-alerts.svg -resize ${s}x${s} \
-          icons/${s}x${s}/harbour-ua-alerts.png
-done
-
-# Verify
-file icons/*/harbour-ua-alerts.png
+python3 tools/gen_icons.py    # writes the four sizes from the SVG geometry
+file icons/*/harbour-ua-alerts.png   # verify
 ```
 
-### Using Inkscape (GUI)
-1. Open `icons/harbour-ua-alerts.svg` in Inkscape
-2. File → Export PNG Image
-3. Set dimensions: 86x86, export to `icons/86x86/`
-4. Repeat for 128x128 and 172x172
-
-### Using GIMP (GUI)
-1. Open SVG in GIMP
-2. Image → Scale Image
-3. Set width/height to desired size
-4. Export As PNG
-5. Repeat for all three sizes
+They are not a blocker: the package builds and installs with the current set.
 
 ---
 
@@ -481,8 +460,8 @@ sfdk validate
 ## ✅ Deployment Checklist
 
 ### Pre-Build
-- [ ] Sounds converted to WAV
-- [ ] Icons converted to PNG (3 sizes)
+- [ ] Sound converted to WAV (already done - see `sounds/`)
+- [ ] Icons present at 86/108/128/172 px (already in the repo)
 - [ ] Git repository created
 - [ ] All files committed
 - [ ] Pushed to GitHub

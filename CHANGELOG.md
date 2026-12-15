@@ -9,7 +9,7 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 First packaged release. Not yet submitted to Harbour.
 
 ### Added
-- QML-only Sailfish OS application skeleton with `CONFIG += sailfishapp_qml`.
+- QML-only Sailfish OS application skeleton with `CONFIG += sailfishapp`.
 - Live polling of the alerts.in.ua v2 status endpoint.
 - Colour-coded map of the 27 Ukrainian ADM1 regions, drawn on a `Canvas`.
 - Region picker with search; selection persisted in DConf.
@@ -86,8 +86,32 @@ First packaged release. Not yet submitted to Harbour.
 - The system notification now carries the alert tone through
   `Notification.sound`, so it is heard even when the app is in the background.
 
+### Fixed (critical, pre-release code review)
+- **The status string was never parsed.** `getActiveAlertsStatus()` handed the
+  raw HTTP body to `applyStatus()`, which iterated it character-by-character as
+  if it were the bare status string. But the endpoint returns a **JSON
+  envelope** (the reference `tools/alerts_client.py` reads `data.data`), so the
+  map and list would have parsed the JSON braces/quotes and shown nothing.
+  A new `extractStatusString()` accepts the bare string and, if that fails, a
+  JSON object (string body, `data`, `status` or `result` field), returning the
+  status string or `""`. Needs a token to confirm the exact field.
+
+### Changed (code review cleanup)
+- Removed dead code: `API.js` `getActiveAlertsDetailed()`,
+  `parseStatusString()`, `statusToLevel()`, `getRegionNameEn()`, and
+  `AlertSound.playAlert()` — none were referenced.
+- Moved **About** to the top of the main page pull-down menu.
+- Aligned the documentation with the implementation: SECURETY/README/DEPLOYMENT/
+  PLAN no longer describe removed features (night mode, per-threat sounds, raions,
+  ambient/swipe, a `tests/` suite, ImageMagick icon conversion), and the
+  security-plan code samples now match the real `path:`-based, `setValue()`-based
+  implementation instead of the earlier `location:`/`btoa()` draft.
+- Replaced the stale `ASSETS_NEEDED.md` with `YOU_NEED_TO_PROVIDE.md`, a
+  focused, accurate list of what the maintainer still needs to supply.
+
 ### Known limitations
-- Icon PNGs are placeholders and must be replaced before Harbour submission.
+- The alert tone is a generated sine-wave placeholder; `sounds/convert_sounds.sh`
+  swaps in the Freesound recording (needs ffmpeg). Icons are the generated set.
 - Alert sounds are generated sine tones; `sounds/convert_sounds.sh` swaps in
   the Freesound file.
 - No background monitoring: polling runs only while the app is open.

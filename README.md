@@ -21,25 +21,21 @@ Real-time alerts for drone, missile, and air raid threats across Ukraine territo
 
 ## Features
 
-- 🚨 **Real-time Monitoring**: Active alerts from alerts.in.ua API
-- 🗺️ **Interactive Map**: Color-coded Ukrainian regions by alert status
-- 🔊 **Distinct Alert Sounds**: Different sounds for each threat type
-- 📍 **Region Selection**: Monitor single or multiple oblasts/raions
-- 🔔 **Push Notifications**: Instant alerts for selected regions
-- 🌙 **Night Mode**: Configurable sound and notification settings
-- 📱 **Sailfish Integration**: Cover UI, ambient indicators, swipe actions
+- 🚨 **Real-time Monitoring**: Polls the alerts.in.ua API while the app is open
+- 🗺️ **Interactive Map**: Colour-coded Ukrainian oblasts by alert status
+- 🔊 **Alert Sound**: A distinct tone on new/changed alerts (single tone in v0.1.0)
+- 📍 **Region Selection**: Monitor a single oblast or several at once
+- 🔔 **System Notifications**: Alert banners for new alerts in your regions
+- ⚙️ **Configurable**: Sound, notifications, vibration and polling interval
+- 📱 **Sailfish Integration**: Live cover that reflects the current alert level
 
-## Alert Types Supported
+## What the app shows
 
-- Air Raid Alerts (Повітряна тривога)
-- Drone Threats
-- Missile Threats (Ballistic, Cruise)
-- Aircraft Activity (Tactical, Strategic, MiG-31K)
-- Artillery Shelling
-- Urban Fights
-- Chemical/Nuclear Hazards
-- Guided Aerial Bombs
-- Air Defense Operations
+Version 0.1.0 reads the overall **regional alert level** (red / yellow /
+partial / clear) for each oblast you monitor, and raises a tone and notification
+when a monitored region enters alert. A per-threat-type breakdown (drones,
+missiles, artillery, urban fighting, …) is available from the alerts.in.ua
+detailed API and is planned for a later release.
 
 ## Requirements
 
@@ -107,20 +103,18 @@ pkcon install harbour-ua-alerts
 - Your selections are saved automatically
 
 ### Alert Sounds
-Each threat type has a unique sound:
-- Air Raid: Classic siren
-- Drones: Buzzing alert
-- Missiles: Urgent beeps
-- Artillery: Rapid pattern
-- Chemical/Nuclear: Hazard tone
+Version 0.1.0 plays one alert tone (a CC0 recording from Freesound.org) for
+every threat type, and the system notification carries the same tone so it is
+heard even when the app is in the background. Distinct per-threat sounds are
+planned for a later release.
 
-Configure volume per type in Settings → Sounds
+Adjust volume and the on/off switch in **Settings → Alert sounds**.
 
-### Background Monitoring
-- App monitors alerts even when closed
-- Notifications appear for selected regions
-- Configurable polling interval (30s - 5min)
-- Battery-efficient design
+### Monitoring
+- The app polls the API while it is open; the cover stays live in the background
+- Notifications and the alert tone fire for new alerts in your regions
+- Polling interval is configurable (30 s to 10 min)
+- A background service (alerts while the app is closed) is planned for v0.2.0
 
 ## Project Structure
 
@@ -190,12 +184,15 @@ sfdk build
 # Upload to OBS and build for all targets
 ```
 
-### Running Tests
+### Checking
 
 ```bash
-cd tests
-python3 -m pytest
+python3 tools/check_qml.py    # structural QML checks
+python3 tools/check_spec.py   # RPM spec sanity
 ```
+
+There is no automated test suite yet; on-device testing is tracked in
+[YOU_NEED_TO_PROVIDE.md](YOU_NEED_TO_PROVIDE.md).
 
 ## Contributing
 
@@ -218,11 +215,8 @@ Contributions welcome! Areas needing help:
 
 ## Translations
 
-Currently supported:
-- 🇺🇦 Ukrainian (UA)
-- 🇬🇧 English (EN)
-
-Help translate to more languages! See `resources/translations/README.md`
+The interface is in **English**; region names are shown in Ukrainian.
+Compiled `.ts`/`.qm` translation files are not present yet — that is planned.
 
 ## Privacy
 
@@ -245,7 +239,8 @@ Help translate to more languages! See `resources/translations/README.md`
 ## Known Issues
 
 - Map rendering may be slow on older devices
-- Background service may be killed by system under memory pressure
+- The app only updates while it is open (no background service yet — see
+  YOU_NEED_TO_PROVIDE.md); the cover stays live, but a closed app will not poll
 - API rate limits may cause delayed updates during high alert activity
 
 See [CHANGELOG.md](CHANGELOG.md) for version history and known bugs.
@@ -258,14 +253,12 @@ See [CHANGELOG.md](CHANGELOG.md) for version history and known bugs.
 
 ## Credits
 
-- **API**: [alerts.in.ua](https://alerts.in.ua)
-- **Alert Sounds**: Freesound.org - deleted_user_2906614 (CC0 License)
-  - Source: https://freesound.org/people/deleted_user_2906614/sounds/263621/
-- **Region geometry**: geoBoundaries (UKR/ADM1), ODbL 1.0, derived from OpenStreetMap
-  — see `resources/map/README.md` for the map asset and its regeneration
-- **Icons**: Material Icons (Apache 2.0)
-- **Sounds**: Community contributed / Creative Commons
-- **Original Concept**: alerts.in.ua team
+- **Alert data**: [alerts.in.ua](https://alerts.in.ua) API
+- **Alert sound**: "Permission to panic" by deleted_user_2906614, Freesound.org,
+  CC0 1.0 — https://freesound.org/people/deleted_user_2906614/sounds/263621/
+- **Region geometry**: geoBoundaries (UKR/ADM1), ODbL 1.0, derived from
+  OpenStreetMap — see `resources/map/README.md`
+- **Icons**: generated from the map geometry (`tools/gen_icons.py`)
 
 ## License
 
@@ -273,9 +266,8 @@ This project is licensed under the MIT License - see [LICENSE](LICENSE) file for
 
 ## Donations
 
-Support this project:
+If you find this useful, please consider supporting the alert data provider:
 - [alerts.in.ua support](https://alerts.in.ua/support)
-- [GitHub Sponsors](#) (coming soon)
 
 ## Related Projects
 
@@ -287,4 +279,4 @@ Support this project:
 
 **Stay safe! 🇺🇦**
 
-*Last updated: December 2024*
+*Last updated: December 2026*

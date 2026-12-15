@@ -16,6 +16,13 @@ This document outlines the security measures for handling the alerts.in.ua API t
 5. **Always use** HTTPS for API calls
 6. **User-owned** tokens (each user gets their own)
 
+> **Reading this document:** the code samples below are *simplified* to show
+> the security approach. The authoritative implementation lives in
+> `qml/js/TokenManager.js` (obfuscation), `qml/js/SettingsManager.js`
+> (storage via the shared `ConfigurationGroup`), and
+> `qml/js/API.js` (authentication). Where a sample and the code differ, the
+> code wins.
+
 ---
 
 ## 1. Token Storage
@@ -27,15 +34,21 @@ This document outlines the security measures for handling the alerts.in.ua API t
 **Access**: User-level only (no root required)
 
 ```qml
+// qml/harbour-ua-alerts.qml — the shared settings store
 import Nemo.Configuration 1.0
 
 ConfigurationGroup {
-    id: settings
-    location: "/harbour/ua-alerts/"
-    
-    property string apiToken: ""  // Token stored here
+    id: config
+    // MDConfGroup exposes `path`, not `location`, and appends the '/' itself.
+    path: "/harbour/ua-alerts"
+    synchronous: true
 }
 ```
+
+`ConfigurationGroup` only binds QML properties that are declared on it, so the
+token is not a named property. It is stored as an **untyped key** via the
+inherited `MDConfGroup` API (`value(key, default)` / `setValue(key, value)`),
+which is why nothing needs to be declared on the group.
 
 **Why DConf?**
 - ✅ Standard SailfishOS settings storage
@@ -54,35 +67,25 @@ ConfigurationGroup {
 Since DConf is not encrypted, implement **lightweight obfuscation**:
 
 ```javascript
-// qml/js/TokenManager.js
-
+// qml/js/TokenManager.js — obfuscate before it ever touches DConf
 .pragma library
 
-// Simple XOR obfuscation (not encryption, but prevents casual reading)
+var XOR_KEY = 0x5A
+
+// Qt 5.6 has no btoa()/atob(), so a small self-contained Base64 is included.
 function obfuscateToken(token) {
-    var key = 0x5A;  // Simple XOR key
-    var result = "";
-    for (var i = 0; i < token.length; i++) {
-        var charCode = token.charCodeAt(i) ^ key;
-        result += String.fromCharCode(charCode);
-    }
-    return btoa(result);  // Base64 encode
+    var bytes = []
+    for (var i = 0; i < token.length; ++i)
+        bytes.push((token.charCodeAt(i) ^ XOR_KEY) & 0xff)
+    return base64Encode(bytes)
 }
 
 function deobfuscateToken(obfuscated) {
-    try {
-        var decoded = atob(obfuscated);
-        var key = 0x5A;
-        var result = "";
-        for (var i = 0; i < decoded.length; i++) {
-            var charCode = decoded.charCodeAt(i) ^ key;
-            result += String.fromCharCode(charCode);
-        }
-        return result;
-    } catch (e) {
-        console.log("Token deobfuscation failed");
-        return "";
-    }
+    var bytes = base64Decode(obfuscated)
+    var out = ""
+    for (var i = 0; i < bytes.length; ++i)
+        out += String.fromCharCode(bytes[i] ^ XOR_KEY)
+    return out
 }
 ```
 
@@ -104,64 +107,30 @@ function deobfuscateToken(obfuscated) {
 
 var TOKEN_LOCATION = "/harbour/ua-alerts"
 
+```javascript
+// qml/js/SettingsManager.js — the group is injected, not constructed here.
+// A QML component can't be created from a plain JS library, so the root
+// document hands the single ConfigurationGroup to setConfig() at start.
+
+var _config = null
+function setConfig(group) { _config = group }
+
 function saveToken(token) {
-    if (!token || token.length === 0) {
-        console.log("Clearing token")
-        // Clear token from DConf
-        var settings = Qt.createQmlObject(`
-            import Nemo.Configuration 1.0
-            ConfigurationGroup { location: "${TOKEN_LOCATION}" }
-        `, Qt.application)
-        settings.apiToken = ""
+    if (!token || token.length === 0) {          // clear
+        _config.setValue("apiToken", "")
         return true
     }
-    
-    // Validate token format (basic check)
-    if (!isValidTokenFormat(token)) {
-        console.log("Invalid token format")
+    if (!isValidTokenFormat(token))
         return false
-    }
-    
-    // Obfuscate before storing
-    var obfuscated = TokenManager.obfuscateToken(token)
-    
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${TOKEN_LOCATION}" }
-    `, Qt.application)
-    settings.apiToken = obfuscated
-    console.log("Token saved successfully")
+    _config.setValue("apiToken", TokenManager.obfuscateToken(token))
     return true
 }
 
 function loadToken() {
-    var settings = Qt.createQmlObject(`
-        import Nemo.Configuration 1.0
-        ConfigurationGroup { location: "${TOKEN_LOCATION}" }
-    `, Qt.application)
-    
-    var obfuscated = settings.apiToken || ""
-    if (!obfuscated) {
+    var obfuscated = _config.value("apiToken", "")
+    if (obfuscated === "")
         return ""
-    }
-    
     return TokenManager.deobfuscateToken(obfuscated)
-}
-
-function isValidTokenFormat(token) {
-    // Basic validation - adjust based on actual token format
-    // alerts.in.ua tokens are typically alphanumeric strings
-    if (!token || token.length < 10) {
-        return false
-    }
-    // Check for valid characters (adjust regex as needed)
-    var validPattern = /^[a-zA-Z0-9_-]+$/
-    return validPattern.test(token)
-}
-
-function hasValidToken() {
-    var token = loadToken()
-    return token && token.length > 0
 }
 ```
 
@@ -179,10 +148,8 @@ function hasValidToken() {
 
 var BASE_URL = "https://api.alerts.in.ua"
 
-function getAuthHeaders() {
-    var token = SettingsManager.loadToken()
-    if (!token) {
-        console.log("No API token configured")
+function getAuthHeaders(token) {
+    if (!token || token.length === 0) {
         return {}
     }
     return {
@@ -191,19 +158,21 @@ function getAuthHeaders() {
     }
 }
 
-function getActiveAlerts(callback) {
+function getActiveAlertsStatus(token, callback) {
     var xhr = new XMLHttpRequest()
     xhr.open("GET", BASE_URL + "/v2/iot/active_air_raid_alerts.json")
-    
-    var headers = getAuthHeaders()
+
+    var headers = getAuthHeaders(token)
     for (var header in headers) {
         xhr.setRequestHeader(header, headers[header])
     }
-    
+
     xhr.onreadystatechange = function() {
         if (xhr.readyState === XMLHttpRequest.DONE) {
             if (xhr.status === 200) {
-                callback(null, xhr.responseText)
+                // The body is a JSON envelope, not the bare status string;
+                // see extractStatusString() in API.js.
+                callback(null, extractStatusString(xhr.responseText))
             } else if (xhr.status === 401) {
                 callback(new Error("Invalid API token"), null)
             } else {
@@ -211,7 +180,7 @@ function getActiveAlerts(callback) {
             }
         }
     }
-    
+
     xhr.send()
 }
 
@@ -224,28 +193,20 @@ function logApiCall(endpoint, status) {
 
 ### 2.2 Token Validation
 
+There is no separate validator module. The **Settings** page's *Test* button
+calls the real endpoint through the client and reports success / `401`:
+
 ```javascript
-// qml/js/TokenValidator.js
-
-.pragma library
-.import "API.js" as API
-
-function validateToken(callback) {
-    // Test token with a simple API call
-    API.getActiveAlerts(function(error, response) {
-        if (error) {
-            if (error.message.indexOf("401") !== -1 || 
-                error.message.indexOf("Invalid") !== -1) {
-                callback(false, "Invalid API token. Please check your token.")
-            } else {
-                callback(false, "Network error. Please check your connection.")
-            }
-        } else {
-            callback(true, "Token is valid")
-        }
+// qml/pages/SettingsPage.qml
+function testConnection() {
+    API.getActiveAlertsStatus(Settings.loadToken(), function (err, body) {
+        // err set on 401 / network failure; body is the status string
     })
 }
 ```
+
+The token format is validated locally before storage in
+`SettingsManager.isValidTokenFormat()` (length ≥ 10, `[A-Za-z0-9_-]`).
 
 ---
 

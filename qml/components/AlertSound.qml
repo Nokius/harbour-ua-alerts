@@ -43,11 +43,6 @@ Item {
         player.play()
     }
 
-    // Kept for API compatibility with earlier code paths.
-    function playAlert(slot, level, vol) {
-        playSample(slot, vol)
-    }
-
     function stop() {
         player.stop()
     }

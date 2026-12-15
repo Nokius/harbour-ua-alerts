@@ -107,7 +107,7 @@ Native SailfishOS application providing real-time air raid, missile, and drone a
 
 ```
 harbour-ua-alerts/
-├── harbour-ua-alerts.pro          # qmake project, CONFIG += sailfishapp_qml
+├── harbour-ua-alerts.pro          # qmake project, CONFIG += sailfishapp
 ├── harbour-ua-alerts.yaml         # OBS build description
 ├── harbour-ua-alerts.desktop      # Desktop entry
 ├── icons/
@@ -169,7 +169,7 @@ harbour-ua-alerts/
 ├── SECURITY_PLAN.md
 ├── ALERT_SOUND_ARCHITECTURE.md
 ├── DEPLOYMENT.md
-├── ASSETS_NEEDED.md
+├── YOU_NEED_TO_PROVIDE.md
 ├── CHANGELOG.md
 ├── LICENSE
 └── DISCLAIMER.md
@@ -177,68 +177,6 @@ harbour-ua-alerts/
 
 Removed during the 0.1.0 cleanup: the hand-written `launcher` script (`sailfishapp_qml` generates it), the Wikimedia
 SVG map (unusable for per-region colouring), and `resources/` (no `.qrc`).
-harbour-ua-alerts/
-├── harbour-ua-alerts.pro          # Main .pro file
-├── harbour-ua-alerts.yaml         # OBS build spec
-├── harbour-ua-alerts.desktop      # Desktop entry
-├── icons/
-│   ├── harbour-ua-alerts.png      # 86x86 app icon
-│   ├── harbour-ua-alerts-cover.png  # Cover icon
-│   └── harbour-ua-alerts-launcher.png  # Launcher icon
-├── qml/
-│   ├── harbour-ua-alerts.qml      # Main QML file (libsailfishapp)
-│   ├── cover/
-│   │   └── Cover.qml              # Cover UI
-│   ├── pages/
-│   │   ├── MainPage.qml           # Home page with alerts
-│   │   ├── MapPage.qml            # Map visualization
-│   │   ├── RegionSelectPage.qml   # Region selection
-│   │   ├── AlertDetailsPage.qml   # Alert details
-│   │   ├── SettingsPage.qml       # Settings (DConf)
-│   │   └── AboutPage.qml          # About page
-│   ├── components/
-│   │   ├── AlertBanner.qml        # Alert notification banner
-│   │   ├── AlertItem.qml          # Alert list item
-│   │   ├── RegionItem.qml         # Region list item
-│   │   ├── MapRegion.qml          # Map region component
-│   │   └── LoadingIndicator.qml   # Loading state
-│   └── js/
-│       ├── API.js                 # API client (JS version)
-│       ├── Models.js              # Data models
-│       ├── Constants.js           # Location UIDs, endpoints
-│       └── SoundManager.js        # Sound playback
-├── src/
-│   ├── harbour-ua-alerts.cpp      # Main C++ entry (libsailfishapp)
-│   ├── api/
-│   │   ├── alertsclient.py        # Python API client (optional)
-│   │   └── models.py              # Python models (if needed)
-│   └── services/
-│       └── monitor.py             # Background monitor service
-├── sounds/
-│   └── alert.wav                  # Alert tone (0.1.0: one for all threats)
-├── resources/
-│   ├── map/
-│   │   └── ukraine_regions.svg    # SVG map of Ukraine
-│   ├── translations/
-│   │   ├── harbour-ua-alerts.ts   # Translation source
-│   │   ├── harbour-ua-alerts-uk.ts  # Ukrainian
-│   │   └── harbour-ua-alerts-en.ts  # English
-│   └── qml.qrc                    # Qt resource file
-├── rpm/
-│   ├── harbour-ua-alerts.spec     # RPM spec file
-│   └── harbour-ua-alerts.changes  # Changelog
-├── tests/
-│   └── manual/                    # Manual test cases
-├── .gitignore
-├── README.md
-├── PLAN.md                        # This file
-├── API_REFERENCE.md
-├── CHANGELOG.md
-├── LICENSE
-├── DISCLAIMER.md
-└── harbour-ua-alerts.png          # App icon (duplicate for OBS)
-```
-
 ### 2.4 API Integration
 
 #### Endpoints Used:
@@ -319,20 +257,14 @@ QtObject {
 ### 4.1 Main Pages
 
 #### MainPage (Home)
-- **PullDownMenu**: Settings, Region Selection, About, Refresh
-- **PageHeader**: "UA-Alert" with active alert count
-- **AlertBanner**: Shows highest alert level (collapsible)
-- **MapPreview**: Simplified map overview (or link to full map)
-- **AlertList**: Active alerts for selected regions
-- **EmptyState**: "All Clear" when no alerts
-- **PullToRefresh**: Manual refresh
-
-#### MapPage
-- **Full-screen map**: SVG-based Ukraine map
-- **Interactive regions**: Tap to see details
-- **Color coding**: Red/Yellow/Green/Gray
-- **Legend**: Alert level meanings
-- **Zoom/Pan**: Standard Silica gestures
+- **PullDownMenu**: About, Settings, Regions, Refresh (About first)
+- **PageHeader**: "UA-Alert" with last-updated time
+- **AlertBanner**: Current highest alert level + active count
+- **UkraineMap**: Canvas-drawn, colour-coded oblast map (embedded here,
+  not a separate page); tap a region to open its details page
+- **Legend**: Red / Yellow / Partial / Clear
+- **AlertList**: Active alerts for the selected regions
+- **ViewPlaceholder**: "All clear" when none; error state when a fetch fails
 
 #### RegionSelectPage
 - **SearchBox**: Filter regions
