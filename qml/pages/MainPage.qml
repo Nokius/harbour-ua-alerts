@@ -214,14 +214,20 @@ Page {
         isLoading = true
         lastError = ""
 
-        API.getActiveAlertsDetailed(token, function (err, alerts) {
+        try {
+            API.getActiveAlertsDetailed(token, function (err, alerts) {
+                mainPage.isLoading = false
+                if (err) {
+                    mainPage.lastError = err.message
+                    return
+                }
+                mainPage.applyAlerts(alerts)
+            })
+        } catch (e) {
+            // Never leave the spinner running if the call itself fails.
             mainPage.isLoading = false
-            if (err) {
-                mainPage.lastError = err.message
-                return
-            }
-            mainPage.applyAlerts(alerts)
-        })
+            mainPage.lastError = qsTr("Could not contact the alert service")
+        }
     }
 
     // Build per-oblast status from the detailed alerts. An alert belongs to

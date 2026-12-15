@@ -106,6 +106,16 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Fixed (data not loading after entering a token)
+- **The main page called `API.getActiveAlertsDetailed()`, which no longer
+  existed** — it had been removed as "unused" during an earlier cleanup, before
+  the map fix started using it. In a QML JS library a call to a missing
+  function throws, so the request never fired and the page sat on the spinner
+  with no data. Restored `getActiveAlertsDetailed()` (fetches
+  `/v1/alerts/active.json`, passes the parsed envelope to the callback).
+- `refresh()` now wraps the call in try/catch so the UI can never hang on the
+  spinner — any failure surfaces as an error message.
+
 ### Fixed (critical, pre-release code review)
 - **The token would never have been stored correctly.** `TokenManager.base64Decode()`
   had an off-by-one: it only started a decode group when at least 4 characters

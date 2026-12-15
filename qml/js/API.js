@@ -55,6 +55,47 @@ function getActiveAlertsStatus(token, callback) {
     xhr.send()
 }
 
+/**
+ * Get detailed active alerts (the reliable, UID-keyed source).
+ * The response is a JSON envelope: { alerts: [ {...}, ... ], meta: {...} }.
+ * The callback receives the parsed JSON (envelope); parseDetailedAlerts()
+ * unwraps the array. Each alert carries location_oblast + alert_level, which
+ * is how an alert is tied to its oblast.
+ */
+function getActiveAlertsDetailed(token, callback) {
+    var xhr = new XMLHttpRequest()
+    var url = BASE_URL + "/v1/alerts/active.json"
+
+    xhr.open("GET", url)
+
+    var headers = getAuthHeaders(token)
+    for (var header in headers) {
+        xhr.setRequestHeader(header, headers[header])
+    }
+
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === XMLHttpRequest.DONE) {
+            if (xhr.status === 200) {
+                try {
+                    callback(null, JSON.parse(xhr.responseText))
+                } catch (e) {
+                    callback(new Error("Could not read alert data"), null)
+                }
+            } else if (xhr.status === 401) {
+                callback(new Error("Invalid API token (401)"), null)
+            } else {
+                callback(new Error("API error: " + xhr.status), null)
+            }
+        }
+    }
+
+    xhr.onerror = function() {
+        callback(new Error("Network error"), null)
+    }
+
+    xhr.send()
+}
+
 /*
  * The status endpoint returns the status string JSON-encoded: the HTTP body
  * is a quoted string, e.g. "   NPN  NNN...". The string is longer than 31
