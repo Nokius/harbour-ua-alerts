@@ -26,7 +26,7 @@ Item {
     Audio {
         id: player
         volume: root.volume
-        onError: {
+        onErrorChanged: {
             if (error !== Audio.NoError)
                 console.log("AlertSound: playback error " + error + " on " + source)
         }

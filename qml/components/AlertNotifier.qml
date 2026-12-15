@@ -19,6 +19,9 @@ Item {
         appName: "UA-Alert"
         appIcon: "harbour-ua-alerts"
         expireTimeout: 10000
+        // The system plays this file, so the alert tone is heard even when
+        // the application is not in the foreground.
+        sound: "/usr/share/harbour-ua-alerts/sounds/alert.wav"
     }
 
     function publishAlert(title, body, critical) {

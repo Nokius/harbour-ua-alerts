@@ -62,6 +62,30 @@ First packaged release. Not yet submitted to Harbour.
 - **Package size:** five byte-identical WAVs tripped
   `rpmlint: files-duplicated-waste`; a single `sounds/alert.wav` is shipped.
 
+### Fixed (runtime, first on-device run)
+- **Blank window on start.** The root QML declared
+  `ConfigurationGroup { location: ... }`, but `ConfigurationGroup` inherits
+  `MDConfGroup`, whose property is `path` (verified in
+  `nemo-qml-plugin-configuration`'s `plugins.qmltypes` and in
+  `mlite/src/mdconfgroup.h`). The assignment failed, the window never
+  instantiated and the screen stayed white. Also dropped the trailing slash:
+  `MDConfGroup` builds `absolutePath = path + '/'` itself.
+- **Settings were never persisted.** `SettingsManager` assigned properties by
+  name on the group (`group.apiToken = ...`), but a `ConfigurationGroup` only
+  binds QML properties that are *declared* on it, so every write was a silent
+  no-op. The manager now uses the inherited `MDConfGroup` API,
+  `value(key, default)` / `setValue(key, value)`.
+- `Qt.ImhSensitiveData` does not exist on Qt 5.6 (replaced with
+  `Qt.ImhHiddenText`).
+- `Theme.fontFamilyMonospace` is not a Silica theme property.
+- `Timer.triggeredOnStart` removed (the page already refreshes from
+  `Component.onCompleted`).
+- `Audio.onError` -> `onErrorChanged`.
+
+### Added
+- The system notification now carries the alert tone through
+  `Notification.sound`, so it is heard even when the app is in the background.
+
 ### Known limitations
 - Icon PNGs are placeholders and must be replaced before Harbour submission.
 - Alert sounds are generated sine tones; `sounds/convert_sounds.sh` swaps in

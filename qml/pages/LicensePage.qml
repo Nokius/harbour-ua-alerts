@@ -52,7 +52,6 @@ Page {
                 text: licensePage.licenseText
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
-                font.family: Theme.fontFamilyMonospace
                 color: Theme.primaryColor
             }
         }

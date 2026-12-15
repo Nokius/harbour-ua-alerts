@@ -39,7 +39,7 @@ Page {
                 echoMode: TextInput.Password
                 inputMethodHints: Qt.ImhNoAutoUppercase
                                   | Qt.ImhNoPredictiveText
-                                  | Qt.ImhSensitiveData
+                                  | Qt.ImhHiddenText
                 description: qsTr("Stored obfuscated on this device and only sent to api.alerts.in.ua")
             }
 

@@ -183,7 +183,6 @@ Page {
         interval: Math.max(30, Settings.getPollingInterval()) * 1000
         repeat: true
         running: mainPage.hasToken
-        triggeredOnStart: true
         onTriggered: mainPage.refresh()
     }
 

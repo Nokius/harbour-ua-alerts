@@ -23,10 +23,13 @@ ApplicationWindow {
     property string highestLevel: "none"
     property string topRegionName: ""
 
-    // Single settings store, shared with SettingsManager.js
+    // Single settings store, shared with SettingsManager.js.
+    // ConfigurationGroup (MDConfGroup) exposes `path`, not `location`, and
+    // appends the trailing '/' itself, so the path must not end with one.
     ConfigurationGroup {
         id: config
-        location: "/harbour/ua-alerts/"
+        path: "/harbour/ua-alerts"
+        synchronous: true
         Component.onCompleted: Settings.setConfig(config)
     }
 

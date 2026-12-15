@@ -2,14 +2,21 @@
 .import "TokenManager.js" as TokenManager
 
 /*
- * SettingsManager.js - persistent settings
+ * SettingsManager.js - persistent settings in DConf.
  *
- * The ConfigurationGroup instance is owned by the root QML document and
- * handed over with setConfig(), because a QML type cannot be constructed
- * from a plain JS library.
+ * The configuration object is a Nemo.Configuration.ConfigurationGroup owned by
+ * the root QML document and handed over with setConfig(). A QML component
+ * cannot be created from a plain JS library, so the instance is injected.
+ *
+ * Note: ConfigurationGroup only binds QML properties that are *declared* on
+ * it, so assigning arbitrary names from JavaScript would be a silent no-op.
+ * The inherited MDConfGroup API is used instead:
+ *
+ *     value(key, default)   read  <path>/<key>
+ *     setValue(key, value)  write <path>/<key>
  */
 
-var SETTINGS_LOCATION = "/harbour/ua-alerts/"
+var SETTINGS_LOCATION = "/harbour/ua-alerts"
 var _config = null
 
 function setConfig(group) {
@@ -19,36 +26,44 @@ function setConfig(group) {
 function _cfg() {
     if (_config)
         return _config
-    // Fallback: create one detached group (only used if setConfig() was
-    // never called, e.g. from a test harness).
+    // Fallback for a caller that did not go through setConfig().
     _config = Qt.createQmlObject(
-        'import Nemo.Configuration 1.0\nConfigurationGroup { location: "'
-        + SETTINGS_LOCATION + '" }', null, "SettingsManager")
+        'import Nemo.Configuration 1.0\n'
+        + 'ConfigurationGroup { path: "' + SETTINGS_LOCATION + '"; synchronous: true }',
+        null, "SettingsManager")
     return _config
+}
+
+function _get(key, fallback) {
+    var v = _cfg().value(key, fallback)
+    return (v === undefined || v === null) ? fallback : v
+}
+
+function _set(key, value) {
+    _cfg().setValue(key, value)
 }
 
 // ------------------------------------------------------------------ token
 function saveToken(token) {
     if (!token || token.length === 0) {
-        _cfg().apiToken = ""
+        _set("apiToken", "")
         return true
     }
     if (!isValidTokenFormat(token))
         return false
-    _cfg().apiToken = TokenManager.obfuscateToken(token)
+    _set("apiToken", TokenManager.obfuscateToken(token))
     return true
 }
 
 function loadToken() {
-    var obfuscated = _cfg().apiToken || ""
+    var obfuscated = _get("apiToken", "")
     if (obfuscated === "")
         return ""
     return TokenManager.deobfuscateToken(obfuscated)
 }
 
 function hasValidToken() {
-    var t = loadToken()
-    return t.length > 0
+    return loadToken().length > 0
 }
 
 function isValidTokenFormat(token) {
@@ -59,11 +74,11 @@ function isValidTokenFormat(token) {
 
 // ----------------------------------------------------------------- regions
 function saveSelectedRegions(regions) {
-    _cfg().selectedRegions = regions.join(",")
+    _set("selectedRegions", regions.join(","))
 }
 
 function loadSelectedRegions() {
-    var raw = _cfg().selectedRegions || ""
+    var raw = _get("selectedRegions", "")
     if (raw === "")
         return getAllOblastUids()
     var parts = raw.split(",")
@@ -75,7 +90,7 @@ function loadSelectedRegions() {
 }
 
 function getAllOblastUids() {
-    // 3..31 with 6 and 7 unused by alerts.in.ua
+    // 3..31; alerts.in.ua does not use 6 and 7
     var uids = []
     for (var i = 3; i <= 31; ++i)
         if (i !== 6 && i !== 7)
@@ -85,53 +100,44 @@ function getAllOblastUids() {
 
 // ------------------------------------------------------------------ sound
 function saveSoundSettings(enabled, volume) {
-    _cfg().soundEnabled = enabled
-    _cfg().masterVolume = volume
+    _set("soundEnabled", enabled)
+    _set("masterVolume", volume)
 }
 
 function isSoundEnabled() {
-    var v = _cfg().soundEnabled
-    return v === undefined ? true : v
+    return _get("soundEnabled", true) === true
 }
 
 function getMasterVolume() {
-    var v = _cfg().masterVolume
-    return v === undefined ? 0.8 : v
+    var v = _get("masterVolume", 0.8)
+    return typeof v === "number" ? v : 0.8
 }
 
 // ----------------------------------------------------------- notifications
 function saveNotificationSettings(enabled, vibration) {
-    _cfg().notificationsEnabled = enabled
-    _cfg().vibrationEnabled = vibration
+    _set("notificationsEnabled", enabled)
+    _set("vibrationEnabled", vibration)
 }
 
 function isNotificationEnabled() {
-    var v = _cfg().notificationsEnabled
-    return v === undefined ? true : v
+    return _get("notificationsEnabled", true) === true
 }
 
 function isVibrationEnabled() {
-    var v = _cfg().vibrationEnabled
-    return v === undefined ? true : v
+    return _get("vibrationEnabled", true) === true
 }
 
 // --------------------------------------------------------------- polling
 function savePollingInterval(seconds) {
-    _cfg().pollingInterval = seconds
+    _set("pollingInterval", seconds)
 }
 
 function getPollingInterval() {
-    var v = _cfg().pollingInterval
-    return v === undefined ? 60 : v
+    var v = _get("pollingInterval", 60)
+    return typeof v === "number" ? v : 60
 }
 
 function resetAllSettings() {
     var c = _cfg()
-    c.apiToken = ""
-    c.selectedRegions = ""
-    c.soundEnabled = true
-    c.masterVolume = 0.8
-    c.notificationsEnabled = true
-    c.vibrationEnabled = true
-    c.pollingInterval = 60
+    c.clear()
 }
