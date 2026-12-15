@@ -88,23 +88,16 @@ cd harbour-ua-alerts/sounds/
 # Install ffmpeg if needed
 sudo apt install ffmpeg
 
-# Convert FLAC to WAV
-ffmpeg -i alert_original.flac -ar 44100 -ac 1 air_raid.wav
-
-# Create copies for other alert types
-cp air_raid.wav drone.wav
-cp air_raid.wav missile.wav
-cp air_raid.wav artillery.wav
-cp air_raid.wav notification.wav
+# Convert FLAC to WAV (single alert tone)
+ffmpeg -i alert_original.flac -ar 44100 -ac 1 alert.wav
 
 # Verify
-ls -lh *.wav
-file *.wav
+file alert.wav
 ```
 
 **Expected Output**:
-- 5 WAV files (~400 KB each)
-- Format: 44.1kHz, mono, 16-bit
+- one `alert.wav` (~260 KB)
+- Format: 44.1 kHz, mono, 16-bit
 
 ---
 

@@ -46,10 +46,6 @@ DISTFILES += \
 # Alert sounds are installed by the spec file to
 # /usr/share/harbour-ua-alerts/sounds (see AlertSound.qml).
 OTHER_FILES += \
-    sounds/air_raid.wav \
-    sounds/drone.wav \
-    sounds/missile.wav \
-    sounds/artillery.wav \
-    sounds/notification.wav
+    sounds/alert.wav
 
 CONFIG(release, debug|release): DEFINES += QT_NO_DEBUG_OUTPUT

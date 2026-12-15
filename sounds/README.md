@@ -6,12 +6,7 @@
 
 All alert types currently use the same generated siren sound as a placeholder.
 
-**Sound Files**:
-- `sounds/air_raid.wav` - 3.0 seconds
-- `sounds/drone.wav` - 2.5 seconds
-- `sounds/missile.wav` - 2.5 seconds
-- `sounds/artillery.wav` - 2.5 seconds
-- `sounds/notification.wav` - 2.5 seconds
+**Sound File**: `sounds/alert.wav` (one tone, used for every threat type)
 
 **Generation Method**: Python script generating sine wave siren tones  
 **Frequency**: 600-1200 Hz oscillating (siren effect)  
@@ -51,14 +46,12 @@ The current sounds are programmatically generated sine waves serving as placehol
 
 | Alert Type | Sound File | Current | Planned (v0.2.0) |
 |------------|-----------|---------|------------------|
-| Air Raid | `air_raid.wav` | ✅ Siren | 🔊 Distinct siren |
-| Drones | `drone.wav` | ✅ Siren | 🔊 Buzzing alert |
-| Missiles | `missile.wav` | ✅ Siren | 🔊 Urgent beeps |
-| Artillery | `artillery.wav` | ✅ Siren | 🔊 Rapid pattern |
-| Chemical | `notification.wav` | ✅ Siren | 🔊 Hazard tone |
-| Nuclear | `notification.wav` | ✅ Siren | 🔊 Special hazard |
-| Urban Fights | `notification.wav` | ✅ Siren | 🔊 Alert pattern |
-| Air Defense | `notification.wav` | ✅ Siren | 🔊 Confirmation |
+| Air Raid | `alert.wav` | ✅ one tone | 🔊 distinct siren |
+| Drones | `alert.wav` | ✅ one tone | 🔊 buzzing alert |
+| Missiles | `alert.wav` | ✅ one tone | 🔊 urgent beeps |
+| Artillery | `alert.wav` | ✅ one tone | 🔊 rapid pattern |
+| Chemical | `alert.wav` | ✅ one tone | 🔊 hazard tone |
+| Nuclear | `alert.wav` | ✅ one tone | 🔊 special hazard |
 
 **Note**: v0.1.0 uses the same sound for all alerts. v0.2.0 will implement distinct sounds.
 
@@ -66,19 +59,16 @@ The current sounds are programmatically generated sine waves serving as placehol
 
 ## Technical Implementation
 
-### SoundManager.js
+### AlertSound.qml
 
 ```javascript
-// qml/js/SoundManager.js
+// qml/js/AlertSound.qml
 
 // Sound file mappings
-var ALERT_SOUNDS = {
-    "air_raid": "qrc:/sounds/air_raid.wav",
-    "drones": "qrc:/sounds/drone.wav",
-    "missiles": "qrc:/sounds/missile.wav",
-    "artillery": "qrc:/sounds/artillery.wav",
-    "default": "qrc:/sounds/notification.wav"
-}
+// qml/components/AlertSound.qml
+readonly property var samples: ({
+    "alert": "/usr/share/harbour-ua-alerts/sounds/alert.wav"
+})
 
 // Functions
 initialize()           // Pre-load all sounds
@@ -92,18 +82,18 @@ testSound(type)        // Test playback
 ### Usage in QML
 
 ```qml
-import "js/SoundManager.js" as SoundManager
+import "js/AlertSound.qml" as SoundManager
 
 // Play alert when detected
 function onAlertDetected(alert) {
     var volume = SettingsManager.getMasterVolume()
-    SoundManager.playAlert(alert.type, alert.level, volume)
+    alertSound.playSample("alert", volume)
 }
 
 // Test sound in settings
 Button {
     text: "Test Sound"
-    onClicked: SoundManager.testSound("air_raid")
+    onClicked: alertSound.testSample("alert")
 }
 ```
 
@@ -154,17 +144,18 @@ Planned for v0.2.0:
 
 ```
 sounds/
-├── air_raid.wav           # Main alert (3.0s)
-├── drone.wav              # Drone threat (2.5s)
-├── missile.wav            # Missile threat (2.5s)
-├── artillery.wav          # Artillery (2.5s)
-├── notification.wav       # Default/general (2.5s)
+├── alert.wav              # The alert tone (3.0 s)
+├── alert_original.flac    # Source recording (CC0)
+├── convert_sounds.sh      # FLAC -> WAV
 ├── ATTRIBUTION.md         # Sound credits
-├── README.md              # This file
-└── generate_sounds.py     # Generation script
+└── README.md              # This file
 ```
 
-**Total Size**: ~500 KB (all sounds)  
+**Total Size**: ~260 KB (one WAV)
+
+Only one tone is shipped: five byte-identical copies triggered rpmlint's
+`files-duplicated-waste` error and wasted ~660 KB. Distinct per-threat
+sounds only make sense once they are actually distinct.  
 **Format**: WAV (uncompressed for fast loading)  
 **Quality**: 44.1kHz, 16-bit (CD quality)
 

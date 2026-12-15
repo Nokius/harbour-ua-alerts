@@ -41,14 +41,8 @@ echo ""
 
 # Convert to WAV (44.1kHz, mono, 16-bit)
 echo "Converting FLAC to WAV..."
-ffmpeg -i "$FLAC_FILE" -ar 44100 -ac 1 -sample_fmt s16 "$SOUNDS_DIR/air_raid.wav" -y
-echo "✓ Created: air_raid.wav"
-
-# Create copies for other alert types
-for sound_type in drone missile artillery notification; do
-    cp "$SOUNDS_DIR/air_raid.wav" "$SOUNDS_DIR/${sound_type}.wav"
-    echo "✓ Created: ${sound_type}.wav"
-done
+ffmpeg -i "$FLAC_FILE" -ar 44100 -ac 1 -sample_fmt s16 "$SOUNDS_DIR/alert.wav" -y
+echo "✓ Created: alert.wav"
 
 echo ""
 echo "==================================="

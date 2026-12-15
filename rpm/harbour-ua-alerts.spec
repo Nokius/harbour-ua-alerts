@@ -44,15 +44,13 @@ make %{?_smp_mflags}
 %qmake5_install
 
 # Map asset: the canonical colour-able SVG. At runtime the same geometry is
-# drawn from %{_datadir}/%{name}/qml/js/UkraineRegions.js
+# drawn from the installed qml/js/UkraineRegions.js
 install -d %{buildroot}%{_datadir}/%{name}/map
 install -m 644 resources/map/ukraine.svg %{buildroot}%{_datadir}/%{name}/map/ukraine.svg
 
-# Alert sounds (referenced by absolute path from AlertSound.qml)
+# Alert tone (referenced by absolute path from AlertSound.qml)
 install -d %{buildroot}%{_datadir}/%{name}/sounds
-for f in air_raid drone missile artillery notification; do
-    install -m 644 sounds/$f.wav %{buildroot}%{_datadir}/%{name}/sounds/$f.wav
-done
+install -m 644 sounds/alert.wav %{buildroot}%{_datadir}/%{name}/sounds/alert.wav
 
 %files
 %defattr(-,root,root,-)

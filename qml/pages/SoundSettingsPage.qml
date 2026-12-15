@@ -7,13 +7,9 @@ Page {
     id: soundPage
     allowedOrientations: defaultAllowedOrientations
 
-    // Alert sound slots exposed by AlertSound.qml
+    // 0.1.0 ships one alert tone; the list keeps room for per-threat sounds.
     readonly property var soundKeys: [
-        { key: "air_raid",   label: qsTr("Air raid") },
-        { key: "drones",     label: qsTr("Drones") },
-        { key: "missiles",   label: qsTr("Missiles") },
-        { key: "artillery",  label: qsTr("Artillery") },
-        { key: "default",    label: qsTr("General / other") }
+        { key: "alert", label: qsTr("Alert tone") }
     ]
 
     AlertSound {
@@ -94,7 +90,7 @@ Page {
             width: ListView.view.width - Theme.horizontalPageMargin * 2
             topPadding: Theme.paddingLarge
             bottomPadding: Theme.paddingLarge
-            text: qsTr("Version 0.1.0 uses the same alert tone for every threat type. Distinct per-threat sounds are planned for a later release.")
+            text: qsTr("Version 0.1.0 plays one alert tone for every threat type. Distinct per-threat sounds are planned for a later release.")
             wrapMode: Text.Wrap
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.secondaryColor

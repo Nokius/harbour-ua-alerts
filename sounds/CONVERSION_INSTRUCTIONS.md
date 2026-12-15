@@ -29,28 +29,16 @@ sudo dnf install ffmpeg  # Fedora
 ./convert_sounds.sh
 ```
 
-This will:
-1. Convert FLAC → WAV (44.1kHz, mono, 16-bit)
-2. Create all 5 required sound files:
-   - `air_raid.wav`
-   - `drone.wav`
-   - `missile.wav`
-   - `artillery.wav`
-   - `notification.wav`
+This will convert FLAC → WAV (44.1 kHz, mono, 16-bit) and replace
+`sounds/alert.wav`, the single tone the app plays.
 
 ### Option 2: Manual Conversion
 
 ```bash
 cd /home/jjann/agent-world/UA-Alert/sounds/
 
-# Convert main alert sound
-ffmpeg -i alert_original.flac -ar 44100 -ac 1 air_raid.wav
-
-# Copy for other alert types
-cp air_raid.wav drone.wav
-cp air_raid.wav missile.wav
-cp air_raid.wav artillery.wav
-cp air_raid.wav notification.wav
+# Convert the alert tone
+ffmpeg -i alert_original.flac -ar 44100 -ac 1 alert.wav
 ```
 
 ### Option 3: Online Converter
@@ -61,8 +49,7 @@ If you can't install ffmpeg:
 2. Upload `alert_original.flac`
 3. Settings: 44100 Hz, Mono, 16-bit
 4. Download WAV file
-5. Rename to `air_raid.wav`
-6. Copy for other alert types
+5. Rename to `alert.wav`
 
 ---
 
@@ -72,15 +59,9 @@ After conversion, you should have:
 
 ```
 sounds/
-├── alert_original.flac    (913 KB) - Original FLAC
-├── air_raid.wav          (~400 KB) - Main alert
-├── drone.wav             (~400 KB) - Drone threat
-├── missile.wav           (~400 KB) - Missile threat
-├── artillery.wav         (~400 KB) - Artillery
-└── notification.wav      (~400 KB) - General alert
+├── alert_original.flac   (913 KB) - source recording
+└── alert.wav             (~260 KB) - the alert tone
 ```
-
-**Total**: ~2 MB of audio files
 
 ---
 
@@ -96,11 +77,7 @@ file *.wav
 
 Expected output:
 ```
-air_raid.wav:       RIFF (little-endian) data, WAVE audio, mono, 44100 Hz
-drone.wav:          RIFF (little-endian) data, WAVE audio, mono, 44100 Hz
-missile.wav:        RIFF (little-endian) data, WAVE audio, mono, 44100 Hz
-artillery.wav:      RIFF (little-endian) data, WAVE audio, mono, 44100 Hz
-notification.wav:   RIFF (little-endian) data, WAVE audio, mono, 44100 Hz
+alert.wav:          RIFF (little-endian) data, WAVE audio, mono, 44100 Hz
 ```
 
 ---

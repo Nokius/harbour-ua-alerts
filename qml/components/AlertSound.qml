@@ -14,13 +14,13 @@ Item {
     property bool enabled: true
     property real volume: 0.8
 
-    // Alert slot -> installed sound file
+    readonly property string soundsDir: "/usr/share/harbour-ua-alerts/sounds/"
+
+    // Slot -> file. 0.1.0 ships a single tone for every threat type; adding
+    // a distinct sound later means dropping a file into sounds/ and pointing
+    // the slot at it here. Unknown slots fall back to "alert".
     readonly property var samples: ({
-        "air_raid":  "/usr/share/harbour-ua-alerts/sounds/air_raid.wav",
-        "drones":    "/usr/share/harbour-ua-alerts/sounds/drone.wav",
-        "missiles":  "/usr/share/harbour-ua-alerts/sounds/missile.wav",
-        "artillery": "/usr/share/harbour-ua-alerts/sounds/artillery.wav",
-        "default":   "/usr/share/harbour-ua-alerts/sounds/notification.wav"
+        "alert": soundsDir + "alert.wav"
     })
 
     Audio {
@@ -35,7 +35,7 @@ Item {
     function playSample(slot, vol) {
         if (!root.enabled)
             return
-        var src = root.samples[slot] || root.samples["default"]
+        var src = root.samples[slot] || root.samples["alert"]
         if (String(player.source) !== src)
             player.source = src
         player.volume = (vol === undefined) ? root.volume : vol

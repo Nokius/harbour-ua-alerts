@@ -26,13 +26,8 @@ This work is dedicated to the public domain. You can copy, modify, distribute an
 
 ### Files Using This Sound
 
-- `sounds/alert_alert.wav` - Primary alert sound
-- Used for all alert types in v0.1.0:
-  - Air raid alerts
-  - Drone threats
-  - Missile threats
-  - Artillery shelling
-  - General notifications
+- `sounds/alert.wav` - the single alert tone shipped in v0.1.0, played for
+  every threat type (air raid, drones, missiles, artillery, general).
 
 ### Future Plans
 

@@ -143,11 +143,7 @@ harbour-ua-alerts/
 │       ├── Colors.js              # status palette
 │       └── UkraineRegions.js      # GENERATED from the SVG (ODbL)
 ├── sounds/
-│   ├── air_raid.wav               # installed to /usr/share/harbour-ua-alerts/sounds
-│   ├── drone.wav
-│   ├── missile.wav
-│   ├── artillery.wav
-│   ├── notification.wav
+│   ├── alert.wav                  # the alert tone (installed)
 │   ├── alert_original.flac        # source recording (CC0)
 │   ├── convert_sounds.sh
 │   ├── ATTRIBUTION.md
@@ -219,12 +215,7 @@ harbour-ua-alerts/
 │   └── services/
 │       └── monitor.py             # Background monitor service
 ├── sounds/
-│   ├── air_raid.wav               # Alert sounds
-│   ├── drone.wav
-│   ├── missile.wav
-│   ├── artillery.wav
-│   ├── chemical.wav
-│   └── notification.wav
+│   └── alert.wav                  # Alert tone (0.1.0: one for all threats)
 ├── resources/
 │   ├── map/
 │   │   └── ukraine_regions.svg    # SVG map of Ukraine

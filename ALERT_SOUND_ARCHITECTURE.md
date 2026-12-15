@@ -493,6 +493,12 @@ function onNotificationClicked() {
 
 ## Sound Files Required
 
+> **Status in 0.1.0:** one tone, `sounds/alert.wav`, is shipped and played for
+> every threat type. The per-threat files below are the plan for a later
+> release; adding one means dropping the file into `sounds/`, installing it in
+> `rpm/harbour-ua-alerts.spec` and pointing the slot at it in
+> `qml/components/AlertSound.qml`.
+
 Create these sound files (2-5 seconds each, WAV or OGG):
 
 ```
