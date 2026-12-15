@@ -106,6 +106,21 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Fixed (volume slider & polling interval not persisting)
+- **The volume slider appeared to do nothing.** DConf stores values as
+  strings, so a saved volume of 0.4 came back as `"0.4"`; the getter's
+  `typeof v === "number"` test rejected it and always returned the default
+  0.8. The slider snapped back to 80% on relaunch and — worse — the real
+  alert tone (read through the same getter) always played at 80% no matter
+  what you set. `getMasterVolume()` now parses the stored value and clamps
+  it to 0..1.
+- Same latent bug in the polling interval (`getPollingInterval()`): a
+  saved 90s read back as the string `"90"` and fell back to 60s. Now
+  parsed with `parseInt`, with a sane 15s floor.
+- The "Test a sound" button now uses the current switch/slider state
+  instead of the values captured when the page opened, so Play always
+  reflects exactly what you set.
+
 ### Changed (alerts older than 1h are ignored)
 - Alerts whose `started_at` is more than an hour old are no longer shown,
   coloured on the map, listed, or announced. The public active-alert feed

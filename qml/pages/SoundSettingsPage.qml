@@ -60,7 +60,14 @@ Page {
             width: ListView.view.width
             height: Theme.itemSizeMedium
 
-            onClicked: alertSound.testSample(modelData.key)
+            onClicked: {
+                // Use the *current* switch/slider values, not the ones
+                // captured when the page opened (the slider saves on every
+                // move; the test must hear exactly that).
+                alertSound.enabled = soundSwitch.checked
+                alertSound.volume = volumeSlider.value / 100
+                alertSound.testSample(modelData.key)
+            }
 
             Label {
                 anchors {

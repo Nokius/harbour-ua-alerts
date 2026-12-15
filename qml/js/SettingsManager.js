@@ -127,8 +127,13 @@ function isSoundEnabled() {
 }
 
 function getMasterVolume() {
+    // DConf returns stored values as strings, so a previously saved 0.4
+    // comes back as "0.4" - parse it, don't reject it. Clamp to 0..1.
     var v = _get("masterVolume", 0.8)
-    return typeof v === "number" ? v : 0.8
+    var n = (typeof v === "number") ? v : parseFloat(v)
+    if (isNaN(n))
+        return 0.8
+    return Math.max(0, Math.min(1, n))
 }
 
 // ----------------------------------------------------------- notifications
@@ -152,7 +157,10 @@ function savePollingInterval(seconds) {
 
 function getPollingInterval() {
     var v = _get("pollingInterval", 60)
-    return typeof v === "number" ? v : 60
+    var n = (typeof v === "number") ? v : parseInt(v, 10)
+    if (isNaN(n) || n < 15)          // sane minimum: 15 s
+        return 60
+    return n
 }
 
 function resetAllSettings() {
