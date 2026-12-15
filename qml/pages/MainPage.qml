@@ -10,8 +10,15 @@ Page {
     allowedOrientations: defaultAllowedOrientations
 
     property var selectedRegions: Settings.loadSelectedRegions()
+    onSelectedRegionsChanged: resyncKnown()
     property var statusMap: ({})
     property var alertList: []
+    // Id of the alert currently "known" per region (strongest alert).
+    // An alert is notified once: when its id first appears; while the same
+    // alert keeps being reported across polls, it stays silent.
+    property var knownAlerts: ({})
+    property var lastAlertIds: ({})
+    property bool hasKnownAlerts: false
     property bool isLoading: false
     property string lastError: ""
     property var lastUpdated: null
@@ -236,15 +243,40 @@ Page {
     function applyAlerts(alerts) {
         var parsed = API.parseDetailedAlerts(alerts)
         var statuses = parsed.statusMap
-        var list = parsed.alertList
+        var ids = parsed.alertIds
+        var allAlerts = parsed.alertList
 
-        var changed = []
-        for (var n = 0; n < selectedRegions.length; ++n) {
-            var rUid = selectedRegions[n]
+        // The list, banner and cover show only the selected regions (the
+        // map keeps showing all of Ukraine for context).
+        var list = []
+        for (var i = 0; i < allAlerts.length; ++i)
+            if (regionSelected(allAlerts[i].uid))
+                list.push(allAlerts[i])
+
+        // On the very first refresh, adopt the alerts that are already
+        // ongoing without notifying: they started before the app was opened
+        // (this is what caused notifications for old timestamps).
+        var firstLoad = !hasKnownAlerts
+
+        var known = {}
+        for (var r = 0; r < selectedRegions.length; ++r) {
+            var rUid = selectedRegions[r]
             var st = statuses[rUid] || "N"
-            if (statusMap[rUid] !== st)
-                changed.push(rUid)
+            known[rUid] = (st !== "N") ? ids[rUid] : undefined
+            if (!firstLoad) {
+                // Sound + system notification exactly once per alert: when
+                // the strongest alert of a region starts (new id), changes,
+                // or clears.
+                var prev = (rUid in knownAlerts) ? knownAlerts[rUid] : undefined
+                var cur = (st !== "N") ? ids[rUid] : undefined
+                if (prev !== cur)
+                    notifyRegion(rUid, st)
+            }
         }
+
+        knownAlerts = known
+        lastAlertIds = ids
+        hasKnownAlerts = true
 
         statusMap = statuses
         alertList = list
@@ -256,10 +288,32 @@ Page {
         // publish state so the cover can show it
         summaryChanged(list.length, highestLevel(),
                        list.length > 0 ? list[0].name : "")
+    }
 
-        // sound + system notification for new/changed alerts
-        for (var c = 0; c < changed.length; ++c)
-            notifyRegion(changed[c], statuses[changed[c]] || "N")
+    function regionSelected(uid) {
+        // The parser keys regions by string ("14"), the selection stores
+        // numbers - compare by string form in both directions.
+        for (var i = 0; i < selectedRegions.length; ++i)
+            if (selectedRegions[i] + "" === uid + "")
+                return true
+        return false
+    }
+
+    // Adopt the current state of newly selected regions as "known" without
+    // notifying, so selecting a region with a long-running alert does not
+    // sound the alarm for it.
+    function resyncKnown() {
+        var known = {}
+        for (var r = 0; r < selectedRegions.length; ++r) {
+            var rUid = selectedRegions[r]
+            var prev = (rUid in knownAlerts) ? knownAlerts[rUid] : undefined
+            if (prev === undefined) {
+                var st = statusMap[rUid] || "N"
+                prev = (st !== "N") ? lastAlertIds[rUid] : undefined
+            }
+            known[rUid] = prev
+        }
+        knownAlerts = known
     }
 
     function notifyRegion(uid, status) {

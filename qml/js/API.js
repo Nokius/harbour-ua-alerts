@@ -234,9 +234,12 @@ function parseDetailedAlerts(alerts) {
     var inv  = { 0: "N", 1: "P", 2: "Y", 3: "R" }
 
     function chFor(level) {
-        if (level === "red")    return "R"
-        if (level === "yellow") return "Y"
-        if (level === "partial")return "P"
+        if (level === "red")     return "R"
+        if (level === "yellow")  return "Y"
+        if (level === "partial") return "P"
+        // Any other non-empty level the API may introduce still means an
+        // alert is active - show it as "partial" rather than dropping it.
+        if (level) return "P"
         return "N"
     }
 
@@ -265,14 +268,18 @@ function parseDetailedAlerts(alerts) {
         if (!(uid in best) || r > best[uid]) {
             best[uid] = r
             info[uid] = { typeName: alertTypeName(a.alert_type),
-                          startedAt: a.started_at ? new Date(a.started_at) : null }
+                          startedAt: a.started_at ? new Date(a.started_at) : null,
+                          alertId: (a.id !== undefined && a.id !== null)
+                                   ? a.id : a.started_at }
         }
     }
 
     var statusMap = {}
+    var alertIds = {}
     var out = []
     for (var u in best) {
         statusMap[u] = inv[best[u]]
+        alertIds[u] = info[u].alertId
         out.push({ uid: u,
                    name: getRegionName(u),
                    status: statusMap[u],
@@ -281,7 +288,7 @@ function parseDetailedAlerts(alerts) {
     }
     // Highest level first (red = 3).
     out.sort(function (x, y) { return rank[y.status] - rank[x.status] })
-    return { statusMap: statusMap, alertList: out }
+    return { statusMap: statusMap, alertIds: alertIds, alertList: out }
 }
 
 /**

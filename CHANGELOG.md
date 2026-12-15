@@ -106,6 +106,25 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Fixed (notifications & region filtering)
+- **No more notifications for old/ongoing alerts.** The app now tracks each
+  region's current alert by its unique id. On first load (app start), alerts
+  that are already running — including ones started days ago — are silently
+  marked as known and never sound the alarm. A notification (sound + system
+  notification) fires exactly once: when a genuinely new alert appears, when
+  the strongest alert of a region is replaced by another one, or when it
+  clears ("all clear"). Re-polls of the same ongoing alert are silent.
+- **Only selected regions are shown.** The alert list, banner count and
+  cover now reflect the selected oblasts only. (The map keeps showing all of
+  Ukraine for context; non-selected areas are still coloured, which is
+  intentional.)
+- Selecting/deselecting regions while alerts are ongoing no longer triggers
+  notifications for the pre-existing alerts.
+- Fixed a type mismatch (string vs number region ids) that made the
+  "selected region" filter silently match nothing.
+- Unknown `alert_level` values from the API are now treated as a partial
+  alert instead of being silently dropped.
+
 ### Fixed (data not loading after entering a token)
 - **The main page called `API.getActiveAlertsDetailed()`, which no longer
   existed** — it had been removed as "unused" during an earlier cleanup, before
