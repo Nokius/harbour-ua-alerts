@@ -37,6 +37,28 @@ function setConfig(group) {
     _config = group
 }
 
+/*
+ * Reload guard.
+ * Settings pages stay on the page stack: while the sound page is open, the
+ * settings page behind it keeps showing the OLD values. When the user comes
+ * back, the page re-displays its controls from the store - and each
+ * assignment synchronously fires the control's onCheckedChanged/
+ * onValueChanged handler. Without this guard, re-syncing one stale control
+ * would save the SIBLING control's stale value (e.g. restoring the volume
+ * slider would re-save the sound switch as it was displayed, clobbering the
+ * change made on the other page). The save functions below skip writing
+ * while a reload is in progress.
+ */
+var _suppressSave = false
+
+function beginReload() {
+    _suppressSave = true
+}
+
+function endReload() {
+    _suppressSave = false
+}
+
 function _cfg() {
     if (_config)
         return _config
@@ -59,6 +81,8 @@ function _set(key, value) {
 
 // ------------------------------------------------------------------ token
 function saveToken(token) {
+    if (_suppressSave)
+        return true
     if (!token || token.length === 0) {
         _set("apiToken", "")
         return true
@@ -92,6 +116,8 @@ function isValidTokenFormat(token) {
 
 // ----------------------------------------------------------------- regions
 function saveSelectedRegions(regions) {
+    if (_suppressSave)
+        return
     _set("selectedRegions", regions.join(","))
 }
 
@@ -118,6 +144,8 @@ function getAllOblastUids() {
 
 // ------------------------------------------------------------------ sound
 function saveSoundSettings(enabled, volume) {
+    if (_suppressSave)
+        return
     _set("soundEnabled", enabled)
     _set("masterVolume", volume)
 }
@@ -138,6 +166,8 @@ function getMasterVolume() {
 
 // ----------------------------------------------------------- notifications
 function saveNotificationSettings(enabled, vibration) {
+    if (_suppressSave)
+        return
     _set("notificationsEnabled", enabled)
     _set("vibrationEnabled", vibration)
 }
@@ -152,6 +182,8 @@ function isVibrationEnabled() {
 
 // --------------------------------------------------------------- polling
 function savePollingInterval(seconds) {
+    if (_suppressSave)
+        return
     _set("pollingInterval", seconds)
 }
 

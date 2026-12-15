@@ -204,6 +204,10 @@ Page {
         hasToken = Settings.hasValidToken()
         selectedRegions = Settings.loadSelectedRegions()
         pollTimer.interval = Math.max(30, Settings.getPollingInterval()) * 1000
+        // The tone component was created with the values of that moment; the
+        // user may have changed them on the settings pages since.
+        alertSound.enabled = Settings.isSoundEnabled()
+        alertSound.volume = Settings.getMasterVolume()
 
         if (hasToken)
             refresh()

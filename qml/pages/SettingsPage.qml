@@ -10,6 +10,33 @@ Page {
     property bool tokenConfigured: Settings.hasValidToken()
     property bool testRunning: false
     property string testResult: ""
+    // Count shown on the "Monitored regions" row; re-read on activation
+    // (a one-shot binding would show a stale number after the region page).
+    property var regionCount: Settings.loadSelectedRegions().length
+
+    // This page stays on the stack while the user opens "Alert sounds" or
+    // picks regions. Those are separate pages that write the SAME settings,
+    // so the one-shot `checked:`/`value:` bindings above are stale by the
+    // time the user comes back. Re-read the store on activation. The reload
+    // guard stops the re-assignment from firing each control's save handler
+    // (which would otherwise write the *sibling* control's stale value back).
+    onStatusChanged: {
+        if (status !== PageStatus.Active)
+            return
+        Settings.beginReload()
+        tokenConfigured = Settings.hasValidToken()
+        regionCount = Settings.loadSelectedRegions().length
+        notificationsSwitch.checked = Settings.isNotificationEnabled()
+        vibrationSwitch.checked = Settings.isVibrationEnabled()
+        soundSwitch.checked = Settings.isSoundEnabled()
+        volumeSlider.value = Math.round(Settings.getMasterVolume() * 100)
+        intervalCombo.currentIndex = {
+            var opts = [30, 60, 120, 300, 600]
+            var i = opts.indexOf(Settings.getPollingInterval())
+            return i >= 0 ? i : 1
+        }
+        Settings.endReload()
+    }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -119,7 +146,7 @@ Page {
 
             ValueButton {
                 label: qsTr("Monitored regions")
-                value: qsTr("%n selected", "", Settings.loadSelectedRegions().length)
+                value: qsTr("%n selected", "", settingsPage.regionCount)
                 onClicked: pageStack.push(Qt.resolvedUrl("RegionSelectPage.qml"))
             }
 

@@ -18,6 +18,21 @@ Page {
         volume: Settings.getMasterVolume()
     }
 
+    // Re-read the store when this page becomes visible: the settings page
+    // underneath shares these values, and a change made there while this
+    // page was open would otherwise leave stale controls (and touching a
+    // stale control would write the old value back).
+    onStatusChanged: {
+        if (status !== PageStatus.Active)
+            return
+        Settings.beginReload()
+        alertSound.enabled = Settings.isSoundEnabled()
+        alertSound.volume = Settings.getMasterVolume()
+        soundSwitch.checked = Settings.isSoundEnabled()
+        volumeSlider.value = Math.round(Settings.getMasterVolume() * 100)
+        Settings.endReload()
+    }
+
     SilicaListView {
         anchors.fill: parent
         model: soundKeys

@@ -106,6 +106,26 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Fixed (settings not staying consistent between pages)
+- **The settings pages stay on the page stack** (Settings → "Alert sounds"
+  keeps Settings underneath). All displayed controls - switches, the volume
+  slider, the polling interval, the region count, the token status - were
+  initialised **once** at page creation, so when you came back you saw stale
+  values, and touching a stale control wrote the *old* value back over the
+  change you had just made (e.g. restoring the volume slider could silently
+  turn the sound switch off).
+- Both settings pages (and the main page's sound component) now re-read the
+  store whenever they become active - the standard SailfishOS idiom - and
+  the main page's alert-tone component picks up the current volume/enable
+  state on activation, so the live tone always matches the settings.
+- A **reload guard** in the settings store suppresses saves while a page
+  re-displays its controls, because re-assignment fires each control's save
+  handler synchronously; without the guard, re-syncing one stale control
+  would persist its sibling's stale value. Verified: re-sync never clobbers
+  the store, and normal user changes still persist.
+- The "Monitored regions" count on the settings page is now a live-updating
+  value instead of a one-shot binding.
+
 ### Added (vibration on alert)
 - The Settings **Vibration** toggle is now actually wired up. A new
   vibrator module (created lazily in `SettingsManager.js` via
