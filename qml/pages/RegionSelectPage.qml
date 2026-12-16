@@ -7,10 +7,11 @@ import "../js/SettingsManager.js" as Settings
  * RegionSelectPage - pick the oblasts to monitor.
  *
  * Uses the standard SailfishOS picker pattern: a SilicaListView of
- * checkable SilicaListItem (the theme draws its own checkmark), a
- * SearchField on top, Select all / Clear all in the pull-down. Toggling a
- * row saves immediately; the page re-reads the selection whenever it
- * becomes active, so coming back from the details page shows current state.
+ * SilicaListItem rows (a check indicator + the Ukrainian name with the
+ * English name as the sub-line), a SearchField on top, and Select all /
+ * Clear all in the pull-down. Toggling a row saves immediately; the page
+ * re-reads the selection whenever it becomes active, so coming back from
+ * the details page shows the current selection.
  */
 
 Page {
@@ -23,16 +24,19 @@ Page {
 
     // ------------------------------------------------------------ filtering
     // Matches the Ukrainian name, the English name, or the "NN: name" form,
-    // so the user can search an oblast in either language.
-    property var shownRegions: {
+    // so the user can search an oblast in either language. The logic lives in
+    // a function (not block statements inside the binding) for parser safety.
+    readonly property var shownRegions: filterRegions(filterText)
+
+    function filterRegions(text) {
         var out = []
-        var needle = filterText.toLowerCase()
+        var needle = text.toLowerCase()
         for (var i = 0; i < allRegions.length; ++i) {
             var r = allRegions[i]
-            if (needle === ""
-                    || r.name.toLowerCase().indexOf(needle) >= 0
-                    || r.nameEn.toLowerCase().indexOf(needle) >= 0
-                    || (r.uid + ": " + r.name).toLowerCase().indexOf(needle) >= 0)
+            if (needle === "" ||
+                r.name.toLowerCase().indexOf(needle) >= 0 ||
+                r.nameEn.toLowerCase().indexOf(needle) >= 0 ||
+                (r.uid + ": " + r.name).toLowerCase().indexOf(needle) >= 0)
                 out.push(r)
         }
         return out
@@ -75,16 +79,67 @@ Page {
             }
         }
 
+        // A real SilicaListItem row (native SFOS look, press + highlight).
+        // The check indicator and the two-language text are nested children:
+        // SilicaListItem has no built-in checkable/checked/text/subtext
+        // properties, and assigning unknown properties aborts the page load.
+        // Nesting works because SilicaListItem (like BackgroundItem) takes its
+        // children in its content slot and handles the click on itself.
         delegate: SilicaListItem {
+            id: delegateItem
             width: listView.width
             height: Theme.itemSizeMedium
-            checkable: true
-            // A binding: re-evaluates when the selection changes, so the
-            // checkmarks stay in sync while the page is open.
-            checked: regionSelectPage.selectedRegions.indexOf(modelData.uid) >= 0
-            text: modelData.name
-            subtext: modelData.nameEn
             onClicked: regionSelectPage.toggle(modelData.uid)
+
+            // True while this region is selected; drives the indicator and
+            // re-evaluates whenever the selection changes.
+            property bool isSelected:
+                regionSelectPage.selectedRegions.indexOf(modelData.uid) >= 0
+
+            Row {
+                anchors { fill: parent; margins: Theme.paddingSmall }
+                spacing: Theme.paddingMedium
+
+                Rectangle {
+                    id: check
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.iconSizeSmall
+                    height: width
+                    radius: width / 2
+                    color: delegateItem.isSelected ? Theme.highlightColor : "transparent"
+                    border.color: Theme.highlightColor
+                    border.width: Theme.paddingExtraSmall / 2
+
+                    Label {
+                        anchors.centerIn: parent
+                        text: "\u2713"
+                        visible: delegateItem.isSelected
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.primaryColor
+                    }
+                }
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.paddingExtraSmall
+
+                    Label {
+                        width: delegateItem.width - Theme.paddingSmall * 2 - check.width - Theme.paddingMedium
+                        text: modelData.name
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: delegateItem.highlighted ? Theme.highlightColor : Theme.primaryColor
+                        truncationMode: TruncationMode.Elide
+                    }
+
+                    Label {
+                        width: delegateItem.width - Theme.paddingSmall * 2 - check.width - Theme.paddingMedium
+                        text: modelData.nameEn
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        color: Theme.secondaryColor
+                        truncationMode: TruncationMode.Elide
+                    }
+                }
+            }
         }
 
         ViewPlaceholder {
@@ -121,7 +176,9 @@ Page {
     // Save on every change, and re-read when the page becomes active (it
     // stays on the stack; the details page can change the selection too).
     onSelectedRegionsChanged: Settings.saveSelectedRegions(selectedRegions)
-    onStatusChanged: {
+    onStatusChanged: resyncSelection()
+
+    function resyncSelection() {
         if (status !== PageStatus.Active)
             return
         Settings.beginReload()

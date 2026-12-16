@@ -20,7 +20,11 @@ Page {
     // time the user comes back. Re-read the store on activation. The reload
     // guard stops the re-assignment from firing each control's save handler
     // (which would otherwise write the *sibling* control's stale value back).
-    onStatusChanged: {
+    onStatusChanged: resyncFromStore()
+
+    // Re-display everything from the store on activation. A plain function
+    // call, not inline statements, keeps the handler trivially parseable.
+    function resyncFromStore() {
         if (status !== PageStatus.Active)
             return
         Settings.beginReload()
@@ -30,12 +34,17 @@ Page {
         vibrationSwitch.checked = Settings.isVibrationEnabled()
         soundSwitch.checked = Settings.isSoundEnabled()
         volumeSlider.value = Math.round(Settings.getMasterVolume() * 100)
-        intervalCombo.currentIndex = {
-            var opts = [30, 60, 120, 300, 600]
-            var i = opts.indexOf(Settings.getPollingInterval())
-            return i >= 0 ? i : 1
-        }
+        intervalCombo.currentIndex = comboIndexFor(Settings.getPollingInterval())
         Settings.endReload()
+    }
+
+    // The interval combo's index for a stored value (a plain function, not a
+    // block expression: `{ ... }` after `=` would parse as an object literal
+    // and break the page).
+    function comboIndexFor(v) {
+        var opts = [30, 60, 120, 300, 600]
+        var i = opts.indexOf(v)
+        return i >= 0 ? i : 1
     }
 
     SilicaFlickable {

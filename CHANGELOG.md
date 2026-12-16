@@ -106,6 +106,27 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Fixed (Settings and Regions pages failed to load)
+- **Settings page: "could not load page".** The re-sync handler contained
+  `intervalCombo.currentIndex = { var opts ...; return ... }` - a `{` after
+  `=` is an object literal in JavaScript, so the `var` inside is a syntax
+  error and the whole page fails to parse. The logic now lives in a plain
+  function (`comboIndexFor`) called from the handler.
+- **Regions page: same symptom, different cause.** All its JavaScript was
+  valid, but the new delegate assigned `checkable`, `checked`, `text` and
+  `subtext` to `SilicaListItem` - properties that do not exist on that type
+  (in Silica, `checked` only exists on `Switch`/`TextSwitch`). Assigning
+  unknown properties to a row aborts the document load on the device's Qt.
+  The delegate now uses only real `SilicaListItem` properties and renders
+  the check indicator + Ukrainian name + English sub-line as nested
+  children (the row still is the standard SFOS list item: press, highlight,
+  spacing), which also matches how the previously working version did it.
+- As a hardening measure both re-sync handlers are plain function calls
+  (`onStatusChanged: resyncFromStore()`) rather than inline blocks, so a
+  handler can no longer carry a parse error.
+- A full scan of every JS binding and handler in all 15 QML files (25
+  blocks, node syntax-checked) is now clean.
+
 ### Fixed (region indicator on the oblast page)
 - Opening a region from the **map** showed it as "Clear" (green): the page
   never received the region's status. Both entry points (map tap, alert
