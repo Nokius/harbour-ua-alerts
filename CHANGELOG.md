@@ -106,6 +106,30 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Fixed (region indicator on the oblast page)
+- Opening a region from the **map** showed it as "Clear" (green): the page
+  never received the region's status. Both entry points (map tap, alert
+  list row) now pass the region's live status, so the dot and label match
+  what you tapped.
+- The "Monitor this region / Stop monitoring" button used a one-shot dconf
+  read that never re-evaluated, so its label could be wrong. It is now a
+  property refreshed whenever the page is (re)shown and immediately after
+  tapping, so the label is always correct.
+
+### Changed (regions page: standard SailfishOS picker)
+- Rebuilt on the platform idiom: `SilicaListItem { checkable: true }` rows
+  (the theme draws its own checkmark, the same look as the system
+  Settings multi-select) instead of a custom BackgroundItem + hand-drawn
+  circle. Region name in Ukrainian, English name as the row's subtext.
+- Search covers **both languages** ("Lviv" finds Львівська область,
+  "Одес" finds Одеська) plus the "NN: name" form; the placeholder says so.
+- Selection is re-read when the page becomes active (it stays on the stack
+  while a region's details page is open), and every toggle saves
+  immediately - so coming back from a details page shows the current
+  selection, and the "N selected" count in the header is live.
+- The details page's "Monitor" button therefore updates the regions page
+  count and the main page (which re-reads its selection on activation).
+
 ### Fixed (settings not staying consistent between pages)
 - **The settings pages stay on the page stack** (Settings → "Alert sounds"
   keeps Settings underneath). All displayed controls - switches, the volume

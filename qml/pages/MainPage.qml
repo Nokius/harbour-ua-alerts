@@ -94,7 +94,8 @@ Page {
                 height: width * 0.68
                 selectedRegions: mainPage.selectedRegions
                 onRegionClicked: pageStack.push(Qt.resolvedUrl("RegionDetailsPage.qml"),
-                                                { "regionUid": uid })
+                                                { "regionUid": uid,
+                                                  "alertStatus": mainPage.statusMap[uid] || "N" })
             }
 
             // legend
@@ -143,7 +144,8 @@ Page {
                         status: modelData.status
                         typeName: modelData.typeName
                         onClicked: pageStack.push(Qt.resolvedUrl("RegionDetailsPage.qml"),
-                                                  { "regionUid": modelData.uid })
+                                                  { "regionUid": modelData.uid,
+                                                    "alertStatus": modelData.status })
                     }
                 }
             }

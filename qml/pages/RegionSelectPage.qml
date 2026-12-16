@@ -3,6 +3,16 @@ import Sailfish.Silica 1.0
 import "../js/API.js" as API
 import "../js/SettingsManager.js" as Settings
 
+/*
+ * RegionSelectPage - pick the oblasts to monitor.
+ *
+ * Uses the standard SailfishOS picker pattern: a SilicaListView of
+ * checkable SilicaListItem (the theme draws its own checkmark), a
+ * SearchField on top, Select all / Clear all in the pull-down. Toggling a
+ * row saves immediately; the page re-reads the selection whenever it
+ * becomes active, so coming back from the details page shows current state.
+ */
+
 Page {
     id: regionSelectPage
     allowedOrientations: defaultAllowedOrientations
@@ -11,7 +21,9 @@ Page {
     property var selectedRegions: Settings.loadSelectedRegions()
     property string filterText: ""
 
-    // ------------------------------------------------------- filtered view
+    // ------------------------------------------------------------ filtering
+    // Matches the Ukrainian name, the English name, or the "NN: name" form,
+    // so the user can search an oblast in either language.
     property var shownRegions: {
         var out = []
         var needle = filterText.toLowerCase()
@@ -19,14 +31,14 @@ Page {
             var r = allRegions[i]
             if (needle === ""
                     || r.name.toLowerCase().indexOf(needle) >= 0
-                    || r.nameEn.toLowerCase().indexOf(needle) >= 0) {
+                    || r.nameEn.toLowerCase().indexOf(needle) >= 0
+                    || (r.uid + ": " + r.name).toLowerCase().indexOf(needle) >= 0)
                 out.push(r)
-            }
         }
         return out
     }
 
-    // ------------------------------------------------------- UI
+    // ------------------------------------------------------------ UI
     SilicaListView {
         id: listView
         anchors.fill: parent
@@ -47,7 +59,7 @@ Page {
                 id: searchField
                 width: parent.width - Theme.horizontalPageMargin * 2
                 x: Theme.horizontalPageMargin
-                placeholderText: qsTr("Search regions")
+                placeholderText: qsTr("Search (Ukrainian or English)")
                 onTextChanged: regionSelectPage.filterText = text
             }
         }
@@ -63,78 +75,28 @@ Page {
             }
         }
 
-        delegate: BackgroundItem {
-            id: delegateItem
+        delegate: SilicaListItem {
             width: listView.width
             height: Theme.itemSizeMedium
-
-            property bool isSelected:
-                regionSelectPage.selectedRegions.indexOf(modelData.uid) >= 0
-
+            checkable: true
+            // A binding: re-evaluates when the selection changes, so the
+            // checkmarks stay in sync while the page is open.
+            checked: regionSelectPage.selectedRegions.indexOf(modelData.uid) >= 0
+            text: modelData.name
+            subtext: modelData.nameEn
             onClicked: regionSelectPage.toggle(modelData.uid)
-
-            Rectangle {
-                id: check
-                anchors {
-                    left: parent.left
-                    leftMargin: Theme.horizontalPageMargin
-                    verticalCenter: parent.verticalCenter
-                }
-                width: Theme.iconSizeSmall
-                height: width
-                radius: width / 2
-                color: delegateItem.isSelected ? Theme.highlightColor : "transparent"
-                border.color: Theme.highlightColor
-                border.width: Theme.paddingExtraSmall / 2
-
-                Label {
-                    anchors.centerIn: parent
-                    text: "✓"
-                    visible: delegateItem.isSelected
-                    font.pixelSize: Theme.fontSizeExtraSmall
-                    color: Theme.primaryColor
-                }
-            }
-
-            Column {
-                anchors {
-                    left: check.right
-                    leftMargin: Theme.paddingMedium
-                    right: parent.right
-                    rightMargin: Theme.horizontalPageMargin
-                    verticalCenter: parent.verticalCenter
-                }
-                spacing: Theme.paddingExtraSmall
-
-                Label {
-                    width: parent.width
-                    text: modelData.name
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: delegateItem.highlighted ? Theme.highlightColor
-                                                    : Theme.primaryColor
-                    truncationMode: TruncationMode.Elide
-                }
-
-                Label {
-                    width: parent.width
-                    text: modelData.nameEn
-                    font.pixelSize: Theme.fontSizeExtraSmall
-                    color: Theme.secondaryColor
-                    truncationMode: TruncationMode.Elide
-                }
-            }
         }
 
         ViewPlaceholder {
             enabled: listView.count === 0
             text: qsTr("No regions match")
-            hintText: qsTr("Try a different search term")
+            hintText: qsTr("Try another name, in Ukrainian or English")
         }
 
         VerticalScrollDecorator {}
     }
 
-    // ------------------------------------------------------- logic
+    // ------------------------------------------------------------ logic
     function toggle(uid) {
         var list = selectedRegions.slice()
         var idx = list.indexOf(uid)
@@ -156,5 +118,14 @@ Page {
         selectedRegions = []
     }
 
+    // Save on every change, and re-read when the page becomes active (it
+    // stays on the stack; the details page can change the selection too).
     onSelectedRegionsChanged: Settings.saveSelectedRegions(selectedRegions)
+    onStatusChanged: {
+        if (status !== PageStatus.Active)
+            return
+        Settings.beginReload()
+        selectedRegions = Settings.loadSelectedRegions()
+        Settings.endReload()
+    }
 }
