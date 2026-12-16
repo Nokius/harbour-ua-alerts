@@ -7,11 +7,11 @@ import "../js/SettingsManager.js" as Settings
  * RegionSelectPage - pick the oblasts to monitor.
  *
  * Uses the standard SailfishOS picker pattern: a SilicaListView of
- * SilicaListItem rows (a check indicator + the Ukrainian name with the
- * English name as the sub-line), a SearchField on top, and Select all /
- * Clear all in the pull-down. Toggling a row saves immediately; the page
- * re-reads the selection whenever it becomes active, so coming back from
- * the details page shows the current selection.
+ * ListItem rows (a check indicator + the Ukrainian name with the English
+ * name as the sub-line), a SearchField on top, and Select all / Clear all
+ * in the pull-down. Toggling a row saves immediately; the page re-reads
+ * the selection whenever it becomes active, so coming back from the
+ * details page shows the current selection.
  */
 
 Page {
@@ -79,13 +79,15 @@ Page {
             }
         }
 
-        // A real SilicaListItem row (native SFOS look, press + highlight).
-        // The check indicator and the two-language text are nested children:
-        // SilicaListItem has no built-in checkable/checked/text/subtext
-        // properties, and assigning unknown properties aborts the page load.
-        // Nesting works because SilicaListItem (like BackgroundItem) takes its
-        // children in its content slot and handles the click on itself.
-        delegate: SilicaListItem {
+        // A real Silica ListItem row (native SFOS look, press + highlight).
+        // NOTE: Silica registers the type as `ListItem` (-> ViewItem); there
+        // is no `SilicaListItem` - using one aborts the page load. The check
+        // indicator and the two-language text are nested children: ListItem
+        // has no built-in checkable/checked/text/subtext properties, and
+        // assigning unknown properties aborts the page load. Nesting works
+        // because ListItem (like BackgroundItem) takes its children in its
+        // content slot and handles the click on itself.
+        delegate: ListItem {
             id: delegateItem
             width: listView.width
             height: Theme.itemSizeMedium

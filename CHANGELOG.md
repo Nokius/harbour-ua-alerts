@@ -106,6 +106,39 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Fixed (Regions page could not be loaded)
+- The region picker delegate used `SilicaListItem` - a type that does not
+  exist in Silica. The type is registered as `ListItem` (-> `ViewItem`);
+  confirmed against the official Silica qmldir/plugin. A delegate pointing
+  at an unresolvable type aborts the whole page document, so tapping
+  "Regions" (or "Monitored regions" in Settings) showed "could not load
+  page" and the stack never left the page underneath. Now `ListItem`.
+- Every other element type used in the app was cross-checked against the
+  authoritative Silica type manifest (qmldir + C++ registrations); no
+  other phantom types.
+
+### Fixed (vibration never worked: wrong QML API)
+- The code instantiated a `Vibrator` type from `QtFeedback 1.0` - neither
+  exists on Mer. Mer's qtfeedback fork (RPM `qt5-qtfeedback`, version
+  5.0.2) exports `QtFeedback 5.0` with the types `Actuator`,
+  `HapticsEffect`, `FileEffect`, `FeedbackEffect`, `EffectPlayer`,
+  `ThemeEffect` - verified against the sailfishos/qtfeedback source
+  (branch mer-master-on-5.6). The import/version mismatch made
+  `Qt.createQmlObject()` throw, which the catch then reported as "no
+  vibrator on this device" - the feature could never work.
+- Rewrote the haptics layer on the real API: a lazily created
+  `HapticsEffect`, aimed at the first `availableActuators` entry
+  (the device's vibrator), `duration` + `start()` per pulse.
+- The "not available" note now distinguishes the two real causes:
+  feedback module not installed vs. no vibrator hardware.
+- Verified with a 11-case simulation of the three device situations
+  (module present + actuator, module present + no hardware, module
+  missing): correct support flag, notes, and no-op behaviour.
+
+### Changed (Settings page: removed the About section)
+- The duplicated "About UA-Alert" entry left the settings page; About is
+  reachable from the main page's pulley menu.
+
 ### Fixed (code review: alert lifecycle, cover refresh, settings test)
 - **False all-clear for pre-existing alerts.** `applyAlerts()` marked every
   first-poll alert as "alarmed for" (`fresh: true`), so an alert that was

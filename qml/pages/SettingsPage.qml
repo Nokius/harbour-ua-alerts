@@ -210,17 +210,6 @@ Page {
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
             }
-
-            // ------------------------------------------------ about
-            SectionHeader {
-                text: qsTr("About")
-            }
-
-            ValueButton {
-                label: qsTr("About UA-Alert")
-                value: "0.1.0"
-                onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-            }
         }
     }
 

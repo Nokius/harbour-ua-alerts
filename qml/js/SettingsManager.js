@@ -220,83 +220,101 @@ function getPollingInterval() {
 
 // ------------------------------------------------------------ vibration
 /*
- * The Vibrator is created lazily with Qt.createQmlObject() instead of a
- * static `import QtFeedback 1.0` in a QML file: a missing Qt module in a
- * top-level import fails the whole document at load time. Lazily, the app
- * works with or without the feedback module - and without any new RPM
- * dependency. (SailfishOS ships QtFeedback, so on real devices this is
- * the working path; the guards simply keep it from breaking anything else.)
+ * Haptics are created lazily with Qt.createQmlObject() instead of a static
+ * import in a QML file: if the feedback module is missing on a device, a
+ * top-level import would abort the whole document at load time. Lazily, the
+ * app works with or without it, and the test row tells the user exactly
+ * why it does not work.
+ *
+ * IMPORTANT - the module is Mer's fork (qt5-qtfeedback), whose QML API is
+ * NOT the one in the Qt documentation. It exports no "Vibrator" type at
+ * all; the types are:
+ *   QtFeedback 5.0: Actuator, HapticsEffect, FileEffect, FeedbackEffect,
+ *                   EffectPlayer, ThemeEffect
+ * (verified against sailfishos/qtfeedback, branch mer-master-on-5.6).
+ * The earlier code instantiated a non-existent "Vibrator" with vibrate()
+ * / maximumDuration methods, so Qt.createQmlObject() threw and the whole
+ * feature silently read as "not available". The working path on Mer is a
+ * HapticsEffect aimed at one of the actuators reported by availableActuators.
  */
-var _vibrator = null
-var _vibratorAvailable = null   // null = not yet probed
+var _haptics = null
+var _actuator = null
+var _hapticsProbed = false
+var _hapticsError = ""   // why the probe failed ("" = no problem known)
 
-function getVibrator() {
-    if (_vibrator)
-        return _vibrator
-    if (_vibratorAvailable === false)
+var HAPTICS_QML = 'import QtQuick 2.6\nimport QtFeedback 5.0\nHapticsEffect {}'
+
+// Probe once. Returns the HapticsEffect, or null (with _hapticsError set).
+function getHaptics() {
+    if (_haptics)
+        return _haptics
+    if (_hapticsProbed)
         return null
+    _hapticsProbed = true
     try {
-        _vibrator = Qt.createQmlObject(
-            'import QtQuick 2.6\nimport QtFeedback 1.0\nVibrator { id: hapticVibrator }',
-            null, "UAAlertVibrator")
-        _vibratorAvailable = true
+        _haptics = Qt.createQmlObject(HAPTICS_QML, null, "UAAlertHaptics")
     } catch (e) {
-        _vibrator = null
-        _vibratorAvailable = false
-        console.log("vibration unavailable: " + e)
+        _haptics = null
+        _hapticsError = "module"
+        console.log("haptics module unavailable: " + e)
+        return null
     }
-    return _vibrator
+    // Pick the first available actuator (the device's vibrator).
+    try {
+        var actuators = _haptics.availableActuators || []
+        for (var i = 0; i < actuators.length; ++i) {
+            if (actuators[i] && actuators[i].valid) {
+                _actuator = actuators[i]
+                break
+            }
+        }
+    } catch (e) {
+        _actuator = null
+        _hapticsError = "actuator"
+    }
+    return _haptics
 }
 
-// The device's maximum duration in milliseconds (0 = no vibrator).
-function vibratorMaxDuration() {
-    var v = getVibrator()
-    return (v && v.maximumDuration > 0) ? v.maximumDuration : 0
-}
-
-// True once we know the device has a usable vibrator.
+// True when the device actually exposes a usable actuator.
 function vibratorSupported() {
-    return vibratorMaxDuration() > 0
+    if (!getHaptics())
+        return false
+    return _actuator !== null && _actuator.enabled !== false
 }
 
-// A short pulse. Returns false when the request was not sent.
+// A pulse of the given duration (ms). Returns false when not sent.
 function vibrate(durationMs) {
-    var v = getVibrator()
-    if (!v || v.maximumDuration <= 0)
+    var h = getHaptics()
+    if (!h || !_actuator)
         return false
-    if (!v.vibrate(durationMs))
+    try {
+        h.actuator = _actuator
+        h.duration = durationMs
+        h.start()
+        // Release the actuator right away; the effect keeps running.
+        h.actuator = null
+        return true
+    } catch (e) {
+        console.log("vibrate failed: " + e)
         return false
-    return true
+    }
 }
 
-// Alert pattern: an attention pulse, a short gap, then a longer one.
-// vibrateWithCustomPattern() needs Qt 5.5+; on older modules fall back
-// to a single pulse.
+// Alert: one firm, longer pulse - distinct from the short confirmation.
 function vibrateAlert() {
-    var v = getVibrator()
-    if (!v || v.maximumDuration <= 0)
-        return false
-    if (typeof v.vibrateWithCustomPattern === "function")
-        v.vibrateWithCustomPattern([300, 400, 500])
-    else
-        v.vibrate(500)
-    return true
+    return vibrate(600)
 }
 
-// Test pattern: the longest single pulse the device allows.
+// Test: the same firm pulse, so the user feels exactly what an alert does.
 function vibrateTest() {
-    var v = getVibrator()
-    if (!v || v.maximumDuration <= 0)
-        return false
-    v.vibrate(v.maximumDuration)
-    return true
+    return vibrate(600)
 }
 
-// Short, human-readable explanation for the Settings page. Shown when the
-// device has no usable vibrator (no module, or maximumDuration is 0).
+// Short, human-readable explanation for the settings page.
 function vibrationNote() {
-    var v = getVibrator()
-    if (!v || v.maximumDuration <= 0)
-        return qsTr("Vibration is not available on this device.")
+    if (_hapticsProbed && _hapticsError === "module")
+        return qsTr("Haptic feedback is not installed on this system (qt5-qtfeedback).")
+    if (_hapticsProbed && _actuator === null)
+        return qsTr("No vibrator hardware is available on this device.")
     return ""
 }
