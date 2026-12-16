@@ -14,7 +14,7 @@ BuildRequires: pkgconfig(Qt5Qml)
 BuildRequires: pkgconfig(Qt5Quick)
 BuildRequires: desktop-file-utils
 
-Requires: sailfishsilica-qt5 >= 0.10.9
+Requires: sailfishsilica-qt5
 Requires: qt5-qtdeclarative
 Requires: qt5-qtmultimedia
 Requires: nemo-qml-plugin-configuration-qt5

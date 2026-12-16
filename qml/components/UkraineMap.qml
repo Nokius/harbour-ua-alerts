@@ -121,7 +121,10 @@ Item {
     }
 
     // ------------------------------------------------------------ input
-    MouseArea {
+    // Silica BackgroundItem is a MouseArea subclass, so onClicked receives
+    // the click with mouse.x / mouse.y in local coordinates - exactly what
+    // the bounding-box hit test below needs, without a bare MouseArea.
+    BackgroundItem {
         anchors.fill: parent
         enabled: mapItem.interactive
         onClicked: {

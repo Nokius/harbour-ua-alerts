@@ -6,3 +6,8 @@ Name[uk]=UA-Тривога
 Icon=harbour-ua-alerts
 Exec=harbour-ua-alerts
 Keywords=air raid;alerts;ukraine;warning;alert;
+
+[X-Sailjail]
+Permissions=Internet;Audio
+OrganizationName=com.nokius
+ApplicationName=harbour-ua-alerts

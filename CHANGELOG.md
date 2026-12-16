@@ -106,6 +106,24 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Changed (full audit against the sailfishos-app skill conventions)
+- Spec: `Requires: sailfishsilica-qt5 >= 0.10.9` → unversioned. Versioned
+  `Requires:` entries are rejected by the Harbour validator.
+- `.desktop`: added the missing `[X-Sailjail]` section
+  (`Permissions=Internet;Audio`, `OrganizationName`, `ApplicationName`).
+  Without it the app runs under the restrictive default sandbox profile on
+  SFOS 4.4+. Data lives in dconf (`MDConfGroup`), which works under
+  sailjail as in any standard Sailfish app, so existing settings are kept.
+- Map input: bare `MouseArea` → Silica `BackgroundItem` (a `MouseArea`
+  subclass, so `onClicked(mouse)` hit-testing is unchanged), per the
+  "prefer BackgroundItem/ListItem over bare MouseArea" rule.
+- Deliberately kept: `allowedOrientations: defaultAllowedOrientations`
+  (the platform default; the skill's `Orientation.All` is the same
+  intent, both set on every page), the alert-colour palette in
+  `Colors.js` (domain data - air-raid red/yellow - centralised in one
+  module, not UI chrome), and full-bleed opaque launcher icons (the OS
+  masks them; verified on device).
+
 ### Changed (settings restructured: one home for every alert setting)
 - The main Settings page previously had a "Sound" toggle and a "Volume"
   slider, *and* the "Alert sounds" subpage had its own copy of both - the
