@@ -300,8 +300,3 @@ function vibrationNote() {
         return qsTr("Vibration is not available on this device.")
     return ""
 }
-
-function resetAllSettings() {
-    var c = _cfg()
-    c.clear()
-}

@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../js/Colors.js" as Colors
 
 Page {
     id: aboutPage
@@ -38,7 +39,7 @@ Page {
                 width: parent.width - Theme.horizontalPageMargin * 2
                 height: disclaimer.height + Theme.paddingMedium * 2
                 radius: Theme.paddingSmall
-                color: Qt.rgba(0.898, 0.224, 0.208, 0.15)
+                color: Colors.fillForStatus("red", 0.15)
 
                 Column {
                     id: disclaimer

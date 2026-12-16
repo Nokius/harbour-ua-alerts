@@ -229,11 +229,18 @@ Page {
         testResult = ""
         API.getActiveAlertsStatus(Settings.loadToken(), function (err, body) {
             settingsPage.testRunning = false
-            if (err)
+            if (err) {
                 settingsPage.testResult = qsTr("Failed: %1").arg(err.message)
-            else
-                settingsPage.testResult = qsTr("Connection OK (%1 regions reported)")
-                                      .arg(body ? body.length : 0)
+                return
+            }
+            // The v2 response is a status string (one letter per location);
+            // count the non-"N" letters as active locations.
+            var act = 0
+            if (body) {
+                var actStr = String(body).replace(/[^A-Z]/g, "")
+                act = actStr.replace(/N/g, "").length
+            }
+            settingsPage.testResult = qsTr("Connection OK (%1 active locations)").arg(act)
         })
     }
 }

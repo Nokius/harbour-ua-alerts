@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../js/Colors.js" as Colors
 
 CoverBackground {
     id: cover
@@ -27,14 +28,7 @@ CoverBackground {
             width: parent.width
             height: statusLabel.height + Theme.paddingMedium
             radius: Theme.paddingSmall
-            color: {
-                switch (cover.highestLevel) {
-                case "red":     return Qt.rgba(0.898, 0.224, 0.208, 0.35)
-                case "yellow":  return Qt.rgba(0.992, 0.847, 0.208, 0.35)
-                case "partial": return Qt.rgba(0.984, 0.549, 0.0, 0.35)
-                default:        return Qt.rgba(0.263, 0.627, 0.278, 0.28)
-                }
-            }
+            color: Colors.fillForStatus(cover.highestLevel, 0.35)
 
             Label {
                 id: statusLabel

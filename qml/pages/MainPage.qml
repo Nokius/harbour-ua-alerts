@@ -19,6 +19,10 @@ Page {
     property var knownAlerts: ({})
     property var lastAlertIds: ({})
     property var lastSuppressed: ({})
+    // When this page was created; the boundary between alerts that were
+    // already running when the app was opened (adopted silently) and ones
+    // that started while it was open (notify on the first fetch).
+    property var appOpened: new Date()
     property bool hasKnownAlerts: false
     property bool isLoading: false
     property string lastError: ""
@@ -160,7 +164,10 @@ Page {
             }
 
             ViewPlaceholder {
-                enabled: mainPage.lastError !== ""
+                // Only meaningful with a token; otherwise the "token needed"
+                // placeholder owns the screen (also hides a stale error from
+                // before the token was cleared).
+                enabled: mainPage.hasToken && mainPage.lastError !== ""
                 text: qsTr("Could not update")
                 hintText: mainPage.lastError
             }
@@ -221,7 +228,9 @@ Page {
             return
         var token = Settings.loadToken()
         if (!token) {
-            lastError = qsTr("No API token configured")
+            // The dedicated "API token needed" placeholder explains this
+            // state; setting lastError as well would make the "Could not
+            // update" placeholder show up next to it at the same time.
             return
         }
 
@@ -261,44 +270,67 @@ Page {
             if (regionSelected(allAlerts[i].uid))
                 list.push(allAlerts[i])
 
-        // On the very first refresh, adopt the alerts that are already
-        // ongoing without notifying: they started before the app was opened
-        // (this is what caused notifications for old timestamps).
+        // First poll: alerts that were already running when the app was
+        // opened are adopted without notifying (this is what caused
+        // notifications for old timestamps); alerts that started after the
+        // app opened are new and must notify on the very first fetch.
         var firstLoad = !hasKnownAlerts
+        var startedAt = {}
+        for (var i = 0; i < allAlerts.length; ++i)
+            startedAt[allAlerts[i].uid] = allAlerts[i].startedAt
 
         var known = {}
         for (var r = 0; r < selectedRegions.length; ++r) {
             var rUid = selectedRegions[r]
             var st = statuses[rUid] || "N"
             // A region whose only alert just aged out (older than an hour)
-            // still "knows" it (fresh: false) - it is running, just
-            // untracked - so it can neither re-alarm nor falsely all-clear.
+            // still "knows" it - it is running, just outside the tracking
+            // window - so it can neither re-alarm nor falsely all-clear.
             var curId = (st !== "N") ? ids[rUid]
                      : (rUid in suppressed) ? suppressed[rUid] : undefined
             var curFresh = (st !== "N")
-            if (!firstLoad) {
-                var prev = (rUid in knownAlerts) ? knownAlerts[rUid] : undefined
-                if (curFresh) {
-                    // A fresh (within the last hour) alert that we have not
-                    // alarmed for yet: sound + system notification, once.
-                    if (!prev || prev.id !== curId)
+            var prev = (rUid in knownAlerts) ? knownAlerts[rUid] : undefined
+            // The `fresh` flag stored per region means "we sounded an alarm
+            // for this alert's id and its all-clear has not gone out yet".
+            // Only the act of notifying earns it: alerts adopted on the
+            // first poll or on region selection were never alarmed for, so
+            // they must not produce an all-clear later.
+            if (curFresh) {
+                if (firstLoad) {
+                    var t0 = (rUid in startedAt && startedAt[rUid])
+                             ? new Date(startedAt[rUid]).getTime() : NaN
+                    if (!isNaN(t0) && t0 >= appOpened.getTime()) {
+                        // Started while the app was open: notify now.
                         notifyRegion(rUid, st)
-                } else if (prev && prev.fresh === true &&
-                           !(curId !== undefined && curId === prev.id)) {
-                    // The fresh alert we alarmed for is no longer tracked.
-                    // "All clear" - unless the very same alert is still
-                    // running and merely aged out of the 1h window
-                    // (curId === prev.id). Other old alerts are outside the
-                    // tracking window and do not block the all-clear.
+                        known[rUid] = { id: curId, fresh: true }
+                    } else {
+                        // Running before we opened (or unparseable time -
+                        // fail toward silence, never a false all-clear).
+                        known[rUid] = { id: curId, fresh: false }
+                    }
+                } else if (!prev || prev.id !== curId) {
+                    notifyRegion(rUid, st)
+                    known[rUid] = { id: curId, fresh: true }
+                } else {
+                    // Same alert, still running: keep whatever state we had
+                    // (alarmed or adopted-silent) so the all-clear decision
+                    // stays correct across polls.
+                    known[rUid] = { id: curId, fresh: prev.fresh === true }
+                }
+            } else {
+                if (prev && prev.fresh === true &&
+                    !(curId !== undefined && curId === prev.id)) {
+                    // The alert we alarmed for is no longer tracked. "All
+                    // clear" - unless the very same alert is still running
+                    // and merely aged out of the 1h window (curId ===
+                    // prev.id), which must not be announced as cleared.
                     notifyRegion(rUid, "N")
                 }
+                // No fresh alert right now: remember any stale one as
+                // "not alarmed for", or forget the region entirely.
+                known[rUid] = (curId !== undefined)
+                              ? { id: curId, fresh: false } : undefined
             }
-            // Remember "alarmed for this id" across the fresh -> stale
-            // transition, so the all-clear still fires when such an alert
-            // finally disappears.
-            var remembered = (prev && prev.fresh === true && prev.id === curId)
-            known[rUid] = (curId !== undefined)
-                          ? { id: curId, fresh: curFresh || remembered } : undefined
         }
 
         knownAlerts = known
@@ -328,8 +360,10 @@ Page {
     }
 
     // Adopt the current state of newly selected regions as "known" without
-    // notifying, so selecting a region with a long-running alert does not
-    // sound the alarm for it.
+    // notifying, so selecting a region with a running alert neither sounds
+    // the alarm for it nor emits a later all-clear for it (fresh: false).
+    // Previously alarmed-for alerts keep their state, so their all-clear is
+    // still due.
     function resyncKnown() {
         var known = {}
         for (var r = 0; r < selectedRegions.length; ++r) {
@@ -338,7 +372,7 @@ Page {
             if (prev === undefined) {
                 var st = statusMap[rUid] || "N"
                 if (st !== "N")
-                    prev = { id: lastAlertIds[rUid], fresh: true }
+                    prev = { id: lastAlertIds[rUid], fresh: false }
                 else if (lastSuppressed[rUid] !== undefined)
                     prev = { id: lastSuppressed[rUid], fresh: false }
             }
@@ -358,7 +392,7 @@ Page {
             return
         }
         if (Settings.isSoundEnabled())
-            alertSound.playSample("air_raid", Settings.getMasterVolume())
+            alertSound.playSample("alert", Settings.getMasterVolume())
         if (Settings.isNotificationEnabled() && Settings.isVibrationEnabled())
             Settings.vibrateAlert()
         if (Settings.isNotificationEnabled())

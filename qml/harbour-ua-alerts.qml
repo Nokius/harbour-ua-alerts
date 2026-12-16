@@ -47,10 +47,13 @@ ApplicationWindow {
         console.log("harbour-ua-alerts started")
     }
 
-    // Called by the cover action; forwards to the current page.
+    // Called by the cover action. Always forward to the root page, not
+    // pageStack.currentPage: while a sub-page (Settings, Regions, ...) is
+    // pushed on top, currentPage is that page, which has no refresh() -
+    // refreshing the "current" page would silently do nothing.
     function refreshAlerts() {
-        var page = pageStack.currentPage
-        if (page && page.refresh)
-            page.refresh()
+        var entry = pageStack.pageStackItemAt(0)
+        if (entry && entry.item && entry.item.refresh)
+            entry.item.refresh()
     }
 }

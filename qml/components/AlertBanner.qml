@@ -14,14 +14,7 @@ Rectangle {
 
     width: parent ? parent.width : implicitWidth
     height: column.height + Theme.paddingMedium * 2
-    color: {
-        switch (highestLevel) {
-        case "red":     return Qt.rgba(0.898, 0.224, 0.208, 0.20)
-        case "yellow":  return Qt.rgba(0.992, 0.847, 0.208, 0.20)
-        case "partial": return Qt.rgba(0.984, 0.549, 0.0, 0.20)
-        default:        return Qt.rgba(0.263, 0.627, 0.278, 0.18)
-        }
-    }
+    color: Colors.fillForStatus(highestLevel, 0.20)
 
     Column {
         id: column

@@ -106,6 +106,50 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Fixed (code review: alert lifecycle, cover refresh, settings test)
+- **False all-clear for pre-existing alerts.** `applyAlerts()` marked every
+  first-poll alert as "alarmed for" (`fresh: true`), so an alert that was
+  already running when the app was opened - and then ended - produced an
+  all-clear for an alarm that was never sounded. The per-region `fresh` flag
+  now strictly means "we sounded an alarm for this id and its all-clear has
+  not gone out yet"; only a real `notifyRegion()` earns it. First-poll
+  adoption and region-selection adoption both store `fresh: false`.
+- **Fresh alerts on the first poll now notify immediately.** The old
+  first-poll blanket suppression also silenced alerts that genuinely started
+  after the app was opened. The boundary is the page's `appOpened` time:
+  `started_at >= appOpened` on the first fetch notifies right away; earlier
+  alerts are adopted silently (this is what kept "old timestamp" spam out).
+  Unparseable timestamps fail toward silence (never a false all-clear).
+- **Cover refresh did nothing while a sub-page was open.** The cover
+  action called `pageStack.currentPage.refresh()`; with Settings/Regions
+  pushed on top, the current page has no `refresh()`, so the tap was a
+  silent no-op. It now always forwards to the root page
+  (`pageStack.pageStackItemAt(0)`).
+- **"No token" showed two stacked placeholders.** `refresh()` set
+  `lastError` for the no-token case, so "Could not update" sat right next
+  to "API token needed". The no-token state now leaves the error empty, and
+  the error placeholder only shows while a token is configured.
+- **Connection test reported a bogus number.** It displayed the byte
+  length of the v2 status string as "regions reported". It now counts the
+  non-"N" status characters and says "active locations".
+- `notifyRegion()` passed sound slot `"air_raid"` which does not exist in
+  the samples map (it fell back to `"alert"` by luck); it now names the
+  real slot.
+
+### Changed (code review: dead code and colour centralisation)
+- Removed `SettingsManager.resetAllSettings()` - no callers, and it
+  depended on an unverified `clear()` on the settings store.
+- Consolidated the three hand-typed `Qt.rgba()` copies of the status
+  palette (banner, cover tile, about-page disclaimer) into
+  `Colors.fillForStatus(level, alpha)`, derived from the same palette
+  hexes the map uses - one source of truth for the colours.
+- Dropped `Colors.redDark`/`yellowDark` (no references).
+- Verified in review: token obfuscation round-trips for all padding
+  classes, the three region tables (name->uid, uid->name, picker rows)
+  are mutually consistent, and the notify-once state machine passes a
+  17-case simulation (new/ongoing/ended/reappeared alerts, aging across
+  the 1h boundary, startup adoption, region selection, multi-region).
+
 ### Changed (full audit against the sailfishos-app skill conventions)
 - Spec: `Requires: sailfishsilica-qt5 >= 0.10.9` → unversioned. Versioned
   `Requires:` entries are rejected by the Harbour validator.
