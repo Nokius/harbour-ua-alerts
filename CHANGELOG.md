@@ -106,6 +106,21 @@ First packaged release. Not yet submitted to Harbour.
 - The alert list now shows the real threat per region (air raid / artillery
   shelling / urban fighting) from `alert_type`.
 
+### Changed (settings restructured: one home for every alert setting)
+- The main Settings page previously had a "Sound" toggle and a "Volume"
+  slider, *and* the "Alert sounds" subpage had its own copy of both - the
+  same two settings configurable in two places (and the duplication was
+  what made stale-control clobbering possible). Reworked so all
+  alert-related settings live in exactly one subpage:
+  - **Sound** - play sounds, master volume, test the tone
+  - **Notifications** - system notifications, vibration, test vibration
+  - Main Settings page now shows a single "Alert sounds" ValueButton with
+    a live summary (e.g. "Sound, Notifications, and Vibration" /
+    "All off"), updated whenever the page is shown.
+- `SettingsManager.alertsSummaryText()` builds that summary from the
+  stored values; vibration is only listed while notifications are on
+  (matching how it is gated in the UI).
+
 ### Fixed (Settings and Regions pages failed to load)
 - **Settings page: "could not load page".** The re-sync handler contained
   `intervalCombo.currentIndex = { var opts ...; return ... }` - a `{` after

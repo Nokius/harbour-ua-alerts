@@ -13,6 +13,8 @@ Page {
     // Count shown on the "Monitored regions" row; re-read on activation
     // (a one-shot binding would show a stale number after the region page).
     property var regionCount: Settings.loadSelectedRegions().length
+    // One-line summary on the "Alert sounds" row; re-read on activation.
+    property string alertsSummary: Settings.alertsSummaryText()
 
     // This page stays on the stack while the user opens "Alert sounds" or
     // picks regions. Those are separate pages that write the SAME settings,
@@ -22,18 +24,16 @@ Page {
     // (which would otherwise write the *sibling* control's stale value back).
     onStatusChanged: resyncFromStore()
 
-    // Re-display everything from the store on activation. A plain function
-    // call, not inline statements, keeps the handler trivially parseable.
+    // Re-display from the store on activation. A plain function call, not
+    // inline statements, keeps the handler trivially parseable. The reload
+    // guard stops the re-assignment from firing any save handler.
     function resyncFromStore() {
         if (status !== PageStatus.Active)
             return
         Settings.beginReload()
         tokenConfigured = Settings.hasValidToken()
         regionCount = Settings.loadSelectedRegions().length
-        notificationsSwitch.checked = Settings.isNotificationEnabled()
-        vibrationSwitch.checked = Settings.isVibrationEnabled()
-        soundSwitch.checked = Settings.isSoundEnabled()
-        volumeSlider.value = Math.round(Settings.getMasterVolume() * 100)
+        alertsSummary = Settings.alertsSummaryText()
         intervalCombo.currentIndex = comboIndexFor(Settings.getPollingInterval())
         Settings.endReload()
     }
@@ -164,90 +164,13 @@ Page {
                 text: qsTr("Alerts")
             }
 
-            TextSwitch {
-                id: notificationsSwitch
-                text: qsTr("System notifications")
-                checked: Settings.isNotificationEnabled()
-                onCheckedChanged: Settings.saveNotificationSettings(checked, vibrationSwitch.checked)
-            }
-
-            TextSwitch {
-                id: vibrationSwitch
-                text: qsTr("Vibration")
-                checked: Settings.isVibrationEnabled()
-                enabled: notificationsSwitch.checked
-                onCheckedChanged: Settings.saveNotificationSettings(notificationsSwitch.checked, checked)
-            }
-
-            // A test control so users can find out whether the device's
-            // vibrator works, without waiting for a real alert.
-            Item {
-                height: (Settings.vibratorSupported() && notificationsSwitch.checked)
-                        ? Theme.itemSizeMedium : 0
-                visible: height > 0
-
-                BackgroundItem {
-                    width: parent.width
-                    height: parent.height
-                    onClicked: Settings.vibrateTest()
-
-                    Label {
-                        anchors.left: parent.left
-                        anchors.leftMargin: Theme.horizontalPageMargin
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Test vibration")
-                        color: highlighted ? Theme.highlightColor : Theme.primaryColor
-                    }
-                    Label {
-                        anchors.right: parent.right
-                        anchors.rightMargin: Theme.horizontalPageMargin
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Play")
-                        font.pixelSize: Theme.fontSizeExtraSmall
-                        color: Theme.secondaryColor
-                    }
-                }
-            }
-
-            // Shown when the platform/module provides no usable vibrator.
-            Label {
-                width: parent.width - Theme.horizontalPageMargin * 2
-                x: Theme.horizontalPageMargin
-                visible: text.length > 0 && notificationsSwitch.checked
-                text: Settings.vibrationNote()
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryColor
-            }
-
-            TextSwitch {
-                id: soundSwitch
-                text: qsTr("Sound")
-                checked: Settings.isSoundEnabled()
-                onCheckedChanged: Settings.saveSoundSettings(checked,
-                                                             volumeSlider.value / 100)
-            }
-
-            Slider {
-                id: volumeSlider
-                width: parent.width - Theme.horizontalPageMargin * 2
-                x: Theme.horizontalPageMargin
-                label: qsTr("Volume")
-                minimumValue: 0
-                maximumValue: 100
-                stepSize: 5
-                value: Math.round(Settings.getMasterVolume() * 100)
-                enabled: soundSwitch.checked
-                valueText: value + "%"
-                onValueChanged: {
-                    if (soundSwitch.checked)
-                        Settings.saveSoundSettings(true, value / 100)
-                }
-            }
-
+            // The single entry point for every alert-related setting: sound,
+            // volume, notifications and vibration all live on the "Alert
+            // sounds" page, so nothing is configured in two places. The
+            // summary re-reads from the store whenever this page activates.
             ValueButton {
                 label: qsTr("Alert sounds")
-                value: qsTr("Configure")
+                value: settingsPage.alertsSummary
                 onClicked: pageStack.push(Qt.resolvedUrl("SoundSettingsPage.qml"))
             }
 

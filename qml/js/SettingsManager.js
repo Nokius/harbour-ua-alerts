@@ -154,6 +154,29 @@ function isSoundEnabled() {
     return _get("soundEnabled", true) === true
 }
 
+// One-line human summary of the alert-related settings, shown on the
+// "Alert sounds" ValueButton in the main settings list. Reads live so it
+// always reflects the current store.
+function alertsSummaryText() {
+    var parts = []
+    if (isSoundEnabled())
+        parts.push(qsTr("Sound"))
+    if (isNotificationEnabled()) {
+        parts.push(qsTr("Notifications"))
+        if (isVibrationEnabled())
+            parts.push(qsTr("Vibration"))
+    }
+    if (parts.length === 0)
+        return qsTr("All off")
+    if (parts.length === 1)
+        return parts[0]
+    if (parts.length === 2)
+        return parts[0] + " and " + parts[1]
+    // Three items: "A, B and C"
+    return parts.slice(0, parts.length - 1).join(", ")
+           + ", and " + parts[parts.length - 1]
+}
+
 function getMasterVolume() {
     // DConf returns stored values as strings, so a previously saved 0.4
     // comes back as "0.4" - parse it, don't reject it. Clamp to 0..1.
